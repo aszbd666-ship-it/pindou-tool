@@ -216,7 +216,7 @@
       <i style="background:#339af0"></i><i style="background:#9775fa"></i><i style="background:#ff7fa5"></i>
     </div>
     <h1>上传图片，生成<span class="hl">拼豆图纸</span></h1>
-    <p class="sub">把真人照片或插画转成一格一颗豆的图纸：支持 200 颗以上宽度、约 4 万豆的大尺寸图纸，自动匹配 MARD 体系色卡、统计每种色号要多少颗，格子里直接标色号。图片只在你的设备上处理，不会上传到任何地方。</p>
+    <p class="sub">把真人照片或插画转成一格一颗豆的图纸：支持 200 颗以上宽度、约 4 万豆的大尺寸图纸，自动匹配 MARD 291 色全系色卡（A–ZG 系列）、统计每种色号要多少颗，格子里直接标色号。图片只在你的设备上处理，不会上传到任何地方。</p>
   </header>
 
   <div class="upload" id="drop">
@@ -295,7 +295,7 @@
             <button type="button" data-mode="palette" class="on">拼豆色卡</button>
             <button type="button" data-mode="original">原图取色</button>
           </div>
-          <p class="hint" id="modeHint">把图片颜色匹配到 164 色 MARD 体系色卡（肤色、发色做了加密梯度），清单带色号和数量，照着买豆、拼豆都方便。</p>
+          <p class="hint" id="modeHint">把图片颜色匹配到 291 色 MARD 全系色卡（A–ZG 系列，肤色、发色过渡更细），清单带色号和数量，照着买豆、拼豆都方便。</p>
         </div>
         <div class="row">
           <label class="lab" for="colorRange">最多用几种颜色 <b><span id="colorVal">36</span> 色</b></label>
@@ -407,57 +407,84 @@
 
       <div class="panel legend">
         <div class="legend-head">
-          <h2 id="legendTitle">颜色清单：MARD</h2>
+          <h2 id="legendTitle">颜色清单：MARD 291色</h2>
           <button class="btn" type="button" id="clearHi" hidden>取消高亮</button>
         </div>
-        <p class="hint">色块上是色号，下方 × 数量是这色要多少颗，和图纸格子里的色号一一对应。点任意色块，图纸上只亮起这种颜色。色号按 MARD 体系编排，不同批次会有色差，买豆时请和实物色卡核对颜色。</p>
+        <p class="hint">色块上是色号，下方 × 数量是这色要多少颗，和图纸格子里的色号一一对应。点任意色块，图纸上只亮起这种颜色。色号按 MARD 体系编排，不同批次会有色差，买豆时请和实物色卡核对颜色。P 珠光、Q 荧光、R 夜光、ZG 复古珠光是特殊材质系列，下单时认准系列字母。</p>
         <div class="legend-grid" id="legendGrid"></div>
       </div>
     </div>
   </div>
 
   <footer>
-    小贴士：拼的时候可以先拼轮廓和大色块，再补细节；熨烫前在图纸上核对一遍数量。下载的图纸 PNG 带色号和 MARD 颜色清单，放大看每一格都标着色号，打印出来或存手机里照着拼都行。
+    小贴士：拼的时候可以先拼轮廓和大色块，再补细节；熨烫前在图纸上核对一遍数量。下载的图纸 PNG 带色号和 MARD 291色颜色清单，放大看每一格都标着色号，打印出来或存手机里照着拼都行。
   </footer>
 </div>
 <div class="toast" id="toast"></div>
 
 <script>
 "use strict";
-/* ================= MARD 体系色卡（164 色） =================
-   A 黄橙 / B 绿 / C 蓝青 / D 紫 / E 肤色棕（加密梯度，真人照片关键）/
-   F 红粉 / G 莫兰迪灰调 / H 黑白灰。色号按 MARD 体系编排，买豆请核对实物色卡。 */
+/* ================= MARD 291 色全系色卡 =================
+   A 黄橙26 / B 绿32 / C 蓝青29 / D 紫26 / E 粉24 / F 红25 / G 棕肤21 / H 黑白灰23 /
+   M 莫兰迪15 / P 珠光23 / Q 荧光5 / R 夜光28 / T 纯白1 / Y 鲜艳5 / ZG 复古珠光8。
+   标准 221 色在前、扩展 70 色在后：同色值（如 H2 与 T1）优先匹配标准色。
+   色值为公开色卡的屏幕参考值，买豆请核对实物色卡。 */
 var PALETTE = (
-"A1:奶黄:FFF3C4|A2:米黄:FFE9A8|A3:柠檬黄:FFDB6B|A4:明黄:FFCC33|A5:金黄:F5B921|A6:橙黄:F09A1D|"+
-"A7:橙色:E67E22|A8:深橙:D95D0F|A9:焦橙:B84A0A|A10:浅橙:FFD1A3|A11:蜜橙:FFB27A|A12:杏橙:F68B4A|"+
-"A13:橘红:E86A2C|A14:赭橙:C6531A|A15:卡其黄:E8C476|A16:暗金:C9A227|A17:古铜:9C7A1E|A18:鹅黄:F7E7B4|"+
-"B1:嫩绿:D9F2D0|B2:薄荷:B8E6C9|B3:草绿:A8E063|B4:亮绿:7ED957|B5:鲜绿:5CB85C|B6:薄荷绿:43B581|"+
-"B7:翠绿:2E9E6B|B8:深绿:1F7A4D|B9:墨绿:14532D|B10:灰绿:8FA98F|B11:豆绿:6B8E6B|B12:橄榄:556B2F|"+
-"B13:苔绿:3E5C3A|B14:浅芽绿:CDEAC0|B15:黄绿:9BC53D|B16:森绿:6A994E|B17:松绿:386641|B18:深松:1B4332|"+
-"C1:冰蓝:E3F2FD|C2:浅蓝:D6F0FF|C3:天蓝:A5D8FF|C4:湖蓝:74C0FC|C5:宝蓝:4DABF7|C6:蓝色:339AF0|"+
-"C7:深蓝:1971C2|C8:藏蓝:0B3D91|C9:夜蓝:12284B|C10:浅青:B2F2E8|C11:水青:8CE8DD|C12:青色:63E6BE|"+
-"C13:蓝绿:20C997|C14:深青:0CA678|C15:墨青:087F5B|C16:雾蓝:5E8B9E|C17:钢蓝:3A6EA5|C18:黛蓝:274C77|"+
-"C19:灰蓝:89B0C9|C20:月白蓝:C7D8E8|"+
-"D1:粉紫:F3D9FA|D2:浅紫:EBD9FF|D3:薰衣草:D0BFFF|D4:紫罗兰:B197FC|D5:紫色:9775FA|D6:深紫:845EF7|"+
-"D7:靛紫:6741D9|D8:深靛:4C2A85|D9:夜紫:2E1A47|D10:藕粉紫:E5B8D8|D11:烟紫:C98BB9|D12:灰紫:A2679E|"+
-"D13:葡萄紫:7D4A7E|D14:深梅紫:5B2A5E|D15:雾紫:D8C7E8|D16:蓝紫:8E7CC3|"+
-"E1:极浅肤:FFF2E8|E2:浅肤:FFE8D6|E3:肤色浅:FFDEC4|E4:肤色:FBD3B0|E5:暖肤:F6C79E|E6:蜜肤:F0B98A|"+
-"E7:小麦肤:E8A97A|E8:健康肤:DE9A68|E9:古铜肤:D18A58|E10:深肤:C27A4A|E11:棕肤:AE683C|E12:深棕肤:96552F|"+
-"E13:粉调浅肤:F9DCCB|E14:粉肤:F4C8AC|E15:桃肤:EFB59B|E16:腮红肤:E69F83|E17:暖影肤:D98A6D|E18:影肤:C97455|"+
-"E19:灰粉影:D8B4A6|E20:藕灰影:C8A294|E21:灰棕影:B08A7A|E22:深影:96705F|E23:暗影棕:7D5A4A|E24:驼色:E0B48C|"+
-"E25:浅棕:CCA06F|E26:棕色:B07F4F|E27:深棕:8A5F36|E28:咖啡:6F4527|E29:深咖啡:54331E|E30:发棕:3E2616|"+
-"E31:近黑棕:2A1A10|E32:奶茶肤:F2D5B8|"+
-"F1:蜜桃粉:FFC9B8|F2:浅粉:FFD6E0|F3:粉红:FFABC4|F4:玫粉:FF7FA5|F5:深粉:F4537E|F6:玫瑰红:E5395F|"+
-"F7:胭脂:C2183F|F8:酒红:8E1F2F|F9:深酒红:5E1420|F10:红棕:A85B3F|F11:深红棕:6E2B23|F12:砖红:B03A2E|"+
-"F13:正红:D92B2B|F14:朱红:F4513C|F15:珊瑚红:FF6B5E|F16:蜜桃:F7B08C|F17:棕:9C6644|F18:焦糖棕:C68642|"+
-"F19:浅驼:E0A878|F20:珊瑚粉:FF8A7A|F21:浅珊瑚:F28B82|F22:豆沙红:E57373|F23:浅桃红:F5A38F|F24:陶红:D96C5F|"+
-"F25:深红:A93226|F26:暗红:7B241C|"+
-"G1:米灰:E8E3D9|G2:燕麦灰:D5CDBF|G3:灰米:B8AE9E|G4:雾灰棕:9A8F7D|G5:深灰棕:7A7263|G6:灰青:A8B5B2|"+
-"G7:雾青:8AA39E|G8:灰绿青:6E8B87|G9:深灰绿:52796F|G10:灰蓝白:C9D1D9|G11:雾蓝灰:A3B1BF|G12:蓝灰:7D8FA3|"+
-"G13:深蓝灰:5A6E82|G14:黛灰:3E4E5E|G15:藕灰:D9C7C0|G16:灰藕:BFA8A0|G17:灰咖:9E8578|G18:深灰咖:6E5A4E|"+
-"H1:纯白:FFFFFF|H2:暖白:F7F3EA|H3:奶白:F2EFE6|H4:浅灰:E8E8E8|H5:银灰:D9D9D9|H6:中浅灰:C4C4C4|"+
-"H7:中灰:A8A8A8|H8:深灰:8A8A8A|H9:灰:6E6E6E|H10:炭灰:555555|H11:深炭:3D3D3D|H12:近黑:2B2B2B|"+
-"H13:墨黑:1A1A1A|H14:纯黑:000000|H15:冷白:EDEFF2|H16:冷灰:9AA0A6"
+"A1:极浅黄:FAF4C8|A2:极浅黄:FFFFD5|A3:浅黄:FEFF8B|A4:亮黄:FBED56|A5:亮黄:F4D738|A6:亮橙:FEAC4C|"+
+"A7:亮橙红:FE8B4C|A8:亮黄:FFDA45|A9:橙红:FF995B|A10:亮橙红:F77C31|A11:浅肤:FFDD99|A12:浅肤:FE9F72|"+
+"A13:橙:FFC365|A14:亮红:FD543D|A15:黄:FFF365|A16:浅黄:FFFF9F|A17:黄:FFE36E|A18:浅肤:FEBE7D|"+
+"A19:红:FD7C72|A20:橙:FFD568|A21:浅肤:FFE395|A22:浅黄:F4F57D|A23:浅肤:E6C9B7|A24:极浅黄:F7F8A2|"+
+"A25:浅肤:FFD67D|A26:亮橙:FFC830|"+
+"B1:亮黄绿:E6EE31|B2:亮绿:63F347|B3:浅绿:9EF780|B4:亮绿:5DE035|B5:亮绿:35E352|B6:青绿:65E2A6|"+
+"B7:青绿:3DAF80|B8:绿:1C9C4F|B9:深绿:27523A|B10:浅青绿:95D3C2|B11:深黄绿:5D722A|B12:深绿:166F41|"+
+"B13:浅黄绿:CAEB7B|B14:亮黄绿:ADE946|B15:暗绿:2E5132|B16:极浅黄绿:C5ED9C|B17:黄绿:9BB13A|B18:亮黄绿:E6EE49|"+
+"B19:青绿:24B88C|B20:极浅绿:C2F0CC|B21:深青绿:156A6B|B22:暗青蓝:0B3C43|B23:暗黄绿:303A21|B24:极浅黄绿:EEFCA5|"+
+"B25:深青绿:4E846D|B26:棕:8D7A35|B27:浅黄绿:CCE1AF|B28:浅绿:9EE5B9|B29:黄绿:C5E254|B30:极浅黄绿:E2FCB1|"+
+"B31:浅绿:B0E792|B32:黄绿:9CAB5A|"+
+"C1:极浅绿:E8FFE7|C2:极浅青绿:A9F9FC|C3:浅青蓝:A0E2FB|C4:亮青蓝:41CCFF|C5:亮青蓝:01ACEB|C6:亮蓝:50AAF0|"+
+"C7:亮蓝:3677D2|C8:亮蓝:0F54C0|C9:亮蓝:324BCA|C10:亮青蓝:3EBCE2|C11:亮青绿:28DDDE|C12:暗蓝:1C334D|"+
+"C13:极浅蓝:CDE8FF|C14:极浅青绿:D5FDFF|C15:亮青绿:22C4C6|C16:蓝:1557A8|C17:亮青蓝:04D1F6|C18:暗蓝:1D3344|"+
+"C19:青蓝:1887A2|C20:蓝:176DAF|C21:极浅蓝:BEDDFF|C22:青蓝:67B4BE|C23:极浅蓝:C8E2FF|C24:蓝:7CC4FF|"+
+"C25:浅青绿:A9E5E5|C26:亮青蓝:3CAED8|C27:极浅蓝:D3DFFA|C28:极浅蓝:BBCFED|C29:蓝:34488E|"+
+"D1:极浅蓝:AEB4F2|D2:浅蓝:858EDD|D3:蓝:2F54AF|D4:深蓝:182A84|D5:亮粉紫:B843C5|D6:浅紫:AC7BDE|"+
+"D7:紫:8854B3|D8:极浅紫:E2D3FF|D9:极浅紫:D5B9F8|D10:暗紫:361851|D11:浅蓝:B9BAE1|D12:浅粉紫:DE9AD4|"+
+"D13:粉紫:B90095|D14:玫红:8B279B|D15:紫:2F1F90|D16:极浅灰:E3E1EE|D17:极浅蓝:C4D4F6|D18:紫:A45EC7|"+
+"D19:浅粉紫:D8C3D7|D20:粉紫:9C32B2|D21:玫红:9A009B|D22:蓝:333A95|D23:极浅紫:EBDAFC|D24:浅蓝:7786E5|"+
+"D25:蓝:494FC7|D26:极浅紫:DFC2F8|"+
+"E1:极浅粉:FDD3CC|E2:极浅粉红:FEC0DF|E3:极浅粉紫:FFB7E7|E4:粉红:E8649E|E5:亮粉红:F551A2|E6:亮粉红:F13D74|"+
+"E7:亮粉红:C63478|E8:极浅粉红:FFDBE9|E9:粉紫:E970CC|E10:亮粉紫:D33793|E11:极浅肤:FCDDD2|E12:浅粉红:F78FC3|"+
+"E13:粉紫:B5006D|E14:浅肤:FFD1BA|E15:极浅粉:F8C7C9|E16:暖白:FFF3EB|E17:极浅粉红:FFE2EA|E18:极浅粉红:FFC7DB|"+
+"E19:极浅粉红:FEBAD5|E20:浅灰:D8C7D1|E21:灰红:BD9DA1|E22:灰粉紫:B785A1|E23:灰玫红:937A8D|E24:浅粉紫:E1BCE8|"+
+"F1:红:FD957B|F2:亮红:FC3D46|F3:亮红:F74941|F4:亮红:FC283C|F5:亮红:E7002F|F6:红:943630|"+
+"F7:红:971937|F8:红:BC0028|F9:红:E2677A|F10:棕:8A4526|F11:深红:5A2121|F12:亮红:FD4E6A|"+
+"F13:亮红:F35744|F14:极浅粉:FFA9AD|F15:亮红:D30022|F16:浅肤:FEC2A6|F17:浅肤:E69C79|F18:亮橙红:D37C46|"+
+"F19:红:C1444A|F20:浅红:CD9391|F21:极浅粉红:F7B4C6|F22:极浅粉红:FDC0D0|F23:红:F67E66|F24:浅粉:E698AA|"+
+"F25:亮红:E54B4F|"+
+"G1:极浅肤:FFE2CE|G2:浅肤:FFC4AA|G3:浅肤:F4C3A5|G4:肤:E1B383|G5:亮橙:EDB045|G6:亮橙:E99C17|"+
+"G7:棕:9D5B3E|G8:深棕:753832|G9:浅肤:E6B483|G10:亮橙红:D98C39|G11:肤:E0C593|G12:浅肤:FFC890|"+
+"G13:棕:B7714A|G14:棕:8D614C|G15:极浅卡其:FCF9E0|G16:浅肤:F2D9BA|G17:深棕:78524B|G18:极浅肤:FFE4CC|"+
+"G19:亮橙红:E07935|G20:橙红:A94023|G21:肤:B88558|"+
+"H1:奶白:FDFBFF|H2:纯白:FEFFFF|H3:浅灰:B6B1BA|H4:中灰:89858C|H5:暗紫:48464E|H6:暗玫红:2F2B2F|"+
+"H7:纯黑:000000|H8:极浅灰:E7D6DB|H9:极浅灰:EDEDED|H10:极浅灰:EEE9EA|H11:浅灰:CECDD5|H12:暖白:FFF5ED|"+
+"H13:极浅肤:F5ECD2|H14:浅灰:CFD7D3|H15:灰青蓝:98A6A8|H16:近黑:1D1414|H17:极浅灰:F1EDED|H18:暖白:FFFDF0|"+
+"H19:暖白:F6EFE2|H20:灰青蓝:949FA3|H21:极浅卡其:FFFBE1|H22:浅灰:CACAD4|H23:中灰:9A9D94|"+
+"M1:浅灰:BCC6B8|M2:灰绿:8AA386|M3:深青蓝:697D80|M4:极浅肤:E3D2BC|M5:浅黄:D0CCAA|M6:灰黄:B0A782|"+
+"M7:极浅肤:B4A497|M8:灰红:B38281|M9:棕:A58767|M10:灰粉紫:C5B2BC|M11:灰玫红:9F7594|M12:灰棕:644749|"+
+"M13:肤:D19066|M14:红:C77362|M15:中灰:757D78|"+
+"P1:珠光奶白:FCF7F8|P2:珠光中灰:B0A9AC|P3:珠光浅绿:AFDCAB|P4:珠光浅粉:FEA49F|P5:珠光亮橙红:EE8C3E|P6:珠光青绿:5FD0A7|"+
+"P7:珠光浅肤:EB9270|P8:珠光黄:F0D958|P9:珠光浅灰:D9D9D9|P10:珠光浅紫:D9C7EA|P11:珠光极浅黄:F3ECC9|P12:珠光极浅灰:E6EEF2|"+
+"P13:珠光极浅蓝:AACBEF|P14:珠光深青蓝:337680|P15:珠光灰绿:668575|P16:珠光亮橙:FEBF45|P17:珠光亮橙:FEA324|P18:珠光浅肤:FEB89F|"+
+"P19:珠光暖白:FFFEEC|P20:珠光极浅粉红:FEBECF|P21:珠光极浅粉:ECBEBF|P22:珠光浅粉:E4A89F|P23:珠光红:A56268|"+
+"Q1:荧光极浅粉紫:F2A5E8|Q2:荧光浅黄:E9EC91|Q3:荧光亮黄:FFFF00|Q4:荧光奶白:FFEBFA|Q5:荧光浅青蓝:76CEDE|"+
+"R1:夜光亮红:D50D21|R2:夜光亮粉红:F92F83|R3:夜光亮橙红:FD8324|R4:夜光亮黄:F8EC31|R5:夜光亮绿:35C75B|R6:夜光青绿:238891|"+
+"R7:夜光青蓝:19779D|R8:夜光亮蓝:1A60C3|R9:夜光紫:9A56B4|R10:夜光亮橙:FFDB4C|R11:夜光奶白:FFEBFA|R12:夜光浅灰:D8D5CE|"+
+"R13:夜光灰深棕:55514C|R14:夜光浅青绿:9FE4DF|R15:夜光浅青蓝:77CEE9|R16:夜光亮青绿:3ECFCA|R17:夜光青绿:4A867A|R18:夜光浅绿:7FCD9D|"+
+"R19:夜光黄绿:CDE55D|R20:夜光浅肤:E8C7B4|R21:夜光棕:AD6F3C|R22:夜光深棕:6C372F|R23:夜光浅肤:FEB872|R24:夜光极浅粉:F3C1C0|"+
+"R25:夜光红:C9675E|R26:夜光浅粉紫:D293BE|R27:夜光浅粉红:EA8CB1|R28:夜光浅紫:9C87D6|"+
+"T1:纯白:FFFFFF|"+
+"Y1:粉红:FD6FB4|Y2:浅肤:FEB481|Y3:浅黄绿:D7FAA0|Y4:浅青蓝:8BDBFA|Y5:浅粉紫:E987EA|"+
+"ZG1:复古珠光浅粉:DAABB3|ZG2:复古珠光肤:D6AA87|ZG3:复古珠光灰黄:C1BD8D|ZG4:复古珠光灰紫:96869F|ZG5:复古珠光灰蓝:8490A6|ZG6:复古珠光浅蓝:94BFE2|"+
+"ZG7:复古珠光浅粉紫:E2A9D2|ZG8:复古珠光灰紫:AB91C0"
 ).split("|").map(function(p){
   var a=p.split(":"), hex="#"+a[2], rgb=hexRgb(hex);
   return {code:a[0], name:a[1], hex:hex, r:rgb[0], g:rgb[1], b:rgb[2], lab:rgbLab(rgb[0],rgb[1],rgb[2])};
@@ -1467,7 +1494,7 @@ function renderStats(){
 }
 function renderLegend(){
   var g=state.grid; if(!g) return;
-  els.legendTitle.textContent=(state.mode==="palette"?"颜色清单：MARD":"颜色清单：原图取色")+
+  els.legendTitle.textContent=(state.mode==="palette"?"颜色清单：MARD 291色":"颜色清单：原图取色")+
     " · 共 "+g.total.toLocaleString()+" 豆";
   els.legendGrid.innerHTML="";
   g.legend.forEach(function(l){
@@ -1734,7 +1761,7 @@ els.modeSeg.addEventListener("click",function(e){
   state.mode=btn.dataset.mode;
   els.modeSeg.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on",b===btn); });
   els.modeHint.textContent=state.mode==="palette"
-    ?"把图片颜色匹配到 164 色 MARD 体系色卡（肤色、发色做了加密梯度），清单带色号和数量，照着买豆、拼豆都方便。"
+    ?"把图片颜色匹配到 291 色 MARD 全系色卡（A–ZG 系列，肤色、发色过渡更细），清单带色号和数量，照着买豆、拼豆都方便。"
     :"直接从原图提取颜色，颜色更接近原图，但没有对应色号，买豆时要自己对色。";
   generate();
 });
@@ -1842,7 +1869,7 @@ els.dlPattern.addEventListener("click",function(){
   x.drawImage(off,0,headH);
   var ly=headH+gridH+44;
   x.fillStyle="#1c2b24"; x.font="900 26px 'Noto Sans SC',sans-serif";
-  x.fillText((state.mode==="palette"?"颜色清单：MARD":"颜色清单")+" · 共 "+g.total.toLocaleString()+" 豆",26,ly);
+  x.fillText((state.mode==="palette"?"颜色清单：MARD 291色":"颜色清单")+" · 共 "+g.total.toLocaleString()+" 豆",26,ly);
   g.legend.forEach(function(l,i){
     var ix=26+(i%cols)*itemW, iy=ly+18+Math.floor(i/cols)*itemH;
     x.fillStyle=l.hex;
@@ -1872,7 +1899,7 @@ els.dlPreview.addEventListener("click",function(){
 });
 els.copyList.addEventListener("click",function(){
   var g=state.grid; if(!g||!g.total){ toast("先上传一张图片"); return; }
-  var lines=[(state.mode==="palette"?"颜色清单：MARD":"颜色清单")+" · 共 "+g.total.toLocaleString()+" 豆（"+g.w+"×"+g.h+"）"];
+  var lines=[(state.mode==="palette"?"颜色清单：MARD 291色":"颜色清单")+" · 共 "+g.total.toLocaleString()+" 豆（"+g.w+"×"+g.h+"）"];
   g.legend.forEach(function(l){
     lines.push((l.code||("编号"+l.no))+" "+(l.name||"")+" "+l.hex+" × "+l.count);
   });
