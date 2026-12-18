@@ -1,0 +1,1898 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>拼豆图纸生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef4f0; --surface:#ffffff; --surface2:#f4f8f5; --ink:#1c2b24; --muted:#64766c;
+    --line:#dce7df; --accent:#1f9d63; --accent-ink:#ffffff; --accent-soft:#e2f4ea;
+    --yellow:#f5b921; --coral:#ff6b5e; --blue:#339af0; --shadow:0 10px 30px rgba(28,60,44,.10);
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101614; --surface:#1a2220; --surface2:#212b28; --ink:#e9f2ec; --muted:#9db3a7;
+      --line:#2c3a35; --accent:#2fbf7f; --accent-ink:#0c1a12; --accent-soft:#1d3529;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+
+  /* ---------- header ---------- */
+  header{padding:8px 2px 18px}
+  .dots{display:flex;gap:7px;margin-bottom:12px}
+  .dots i{width:16px;height:16px;border-radius:50%;position:relative;box-shadow:inset 0 -3px 5px rgba(0,0,0,.18),inset 0 3px 4px rgba(255,255,255,.45)}
+  .dots i::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--bg);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+  h1{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;font-size:clamp(30px,5.4vw,46px);line-height:1.15;margin:0 0 8px;letter-spacing:.02em}
+  h1 .hl{color:var(--accent)}
+  .sub{color:var(--muted);font-size:15px;line-height:1.65;margin:0;max-width:640px}
+
+  /* ---------- upload ---------- */
+  .upload{
+    background:var(--surface);border:2px dashed color-mix(in srgb,var(--accent) 45%,var(--line));
+    border-radius:var(--radius);padding:18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;
+    transition:border-color .15s,background .15s;
+  }
+  .upload.drag{border-color:var(--accent);background:var(--accent-soft)}
+  .upload .txt{flex:1 1 240px;min-width:0}
+  .upload .txt b{font-size:17px;display:block;margin-bottom:3px}
+  .upload .txt span{color:var(--muted);font-size:13.5px;line-height:1.55;display:block}
+  .btn{
+    border:1px solid var(--line);background:var(--surface);border-radius:12px;
+    padding:10px 18px;font-weight:700;font-size:14.5px;min-height:44px;
+    display:inline-flex;align-items:center;gap:8px;justify-content:center;
+    transition:transform .08s,background .15s,border-color .15s;text-decoration:none;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.warn{border-color:color-mix(in srgb,var(--coral) 55%,var(--line));color:var(--coral)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .examples{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .examples span{color:var(--muted);font-size:13px}
+  .chip{
+    border:1px solid var(--line);background:var(--surface2);border-radius:999px;
+    padding:8px 14px;font-size:13.5px;font-weight:500;min-height:38px;
+  }
+  .chip:active{transform:scale(.96)}
+  .err{display:none;margin-top:12px;background:color-mix(in srgb,var(--coral) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--coral) 45%,var(--line));color:var(--ink);border-radius:12px;padding:11px 14px;font-size:14px;line-height:1.55}
+  .err.show{display:block}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:340px 1fr;gap:18px;margin-top:18px;align-items:start}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .controls{padding:6px 18px 14px}
+  .controls section{padding:14px 0;border-bottom:1px solid var(--line)}
+  .controls section:last-child{border-bottom:none}
+  .controls h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .controls h2 .n{
+    width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);
+    font-size:12.5px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  }
+  .row{margin-bottom:13px}
+  .row:last-child{margin-bottom:2px}
+  .row label.lab{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;color:var(--muted);margin-bottom:6px}
+  .row label.lab b{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;height:36px;accent-color:var(--accent);margin:0;cursor:pointer}
+  .presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
+  .presets .chip{padding:6px 12px;min-height:36px;font-size:13px}
+  .presets .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+  .sizepresets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+  .sizepreset{
+    border:1.5px solid var(--line);background:var(--surface2);border-radius:13px;
+    padding:10px 6px 9px;text-align:center;min-height:74px;line-height:1.35;
+  }
+  .sizepreset b{font-size:14.5px;display:block}
+  .sizepreset b i{font-style:normal;color:var(--accent);font-size:16px}
+  .sizepreset span{font-size:11.5px;color:var(--muted);display:block;margin-top:2px;font-variant-numeric:tabular-nums}
+  .sizepreset.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent)}
+  .sizepreset:active{transform:scale(.97)}
+  @media (max-width:380px){ .sizepresets{grid-template-columns:repeat(2,1fr)} }
+  select{
+    width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;
+    background:var(--surface2);padding:8px 12px;font-size:14.5px;
+  }
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .seg button{border:none;background:transparent;border-radius:9px;padding:9px 4px;font-size:13.5px;font-weight:500;min-height:40px;color:var(--muted)}
+  .seg button.on{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.10)}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.6;margin:8px 0 0}
+  .switches{display:grid;gap:4px}
+  .switch{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:8px 2px;font-size:14px;cursor:pointer;min-height:44px;
+  }
+  .switch small{display:block;color:var(--muted);font-size:12px;margin-top:1px;line-height:1.45}
+  .switch input{appearance:none;width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .15s;margin:0}
+  .switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .15s}
+  .switch input:checked{background:var(--accent)}
+  .switch input:checked::after{left:23px}
+  .orig{display:flex;gap:12px;align-items:center}
+  .orig img{width:64px;height:64px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:var(--surface2)}
+  .orig .meta{font-size:13px;color:var(--muted);line-height:1.6;min-width:0;word-break:break-all}
+  .orig .meta b{color:var(--ink);display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- preview ---------- */
+  .preview{padding:16px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:center}
+  .stat b{font-size:19px;display:block;font-variant-numeric:tabular-nums;line-height:1.25}
+  .stat span{font-size:12px;color:var(--muted)}
+  .viewbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .viewbar .seg{flex:1 1 220px}
+  .zoom{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .zoom button{width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);font-size:18px;font-weight:700}
+  .zoom button.wide{width:auto;padding:0 14px;font-size:13.5px}
+  .zoom button:disabled{opacity:.38;cursor:not-allowed}
+  .zoom span{font-size:12.5px;color:var(--muted);min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+  .canvasbox{
+    background:var(--surface2);
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative;
+    touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  }
+  .canvasbox.pannable{cursor:grab}
+  .canvasbox.dragging{cursor:grabbing}
+  .canvasbox canvas{display:block;margin:0}
+  .cellinfo{min-height:24px;font-size:13.5px;color:var(--muted);margin:10px 2px 0;line-height:1.55}
+  .cellinfo b{color:var(--ink)}
+  .exports{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:14px}
+  .exports .btn{padding:12px 8px}
+
+  /* ---------- legend ---------- */
+  .legend{margin-top:18px;padding:16px}
+  .legend-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+  .legend-head h2{font-size:16px;margin:0}
+  .legend-head .btn{min-height:40px;padding:8px 14px;font-size:13.5px}
+  .legend .hint{margin-bottom:12px}
+  .legend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:10px 8px}
+  .sw{
+    display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:center;width:100%;
+    border:none;background:transparent;border-radius:12px;padding:3px;
+  }
+  .sw .tile{
+    border-radius:9px;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    border:1px solid rgba(0,0,0,.16);padding:4px 2px;line-height:1.2;
+  }
+  .sw .tile b{font-size:16px;font-weight:900;letter-spacing:.01em}
+  .sw .tile span{font-size:10.5px;opacity:.82;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sw .cnt{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.3}
+  .sw .cnt b{color:var(--ink);font-size:13.5px}
+  .sw.on{box-shadow:0 0 0 2px var(--accent);background:var(--accent-soft)}
+  .bigpreset{
+    width:100%;border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--ink);
+    border-radius:13px;padding:12px 14px;text-align:left;margin-bottom:13px;min-height:56px;
+  }
+  .bigpreset b{font-size:15.5px;display:block;color:var(--accent)}
+  @media (prefers-color-scheme:dark){ .bigpreset b{color:var(--accent)} }
+  .bigpreset span{font-size:12.5px;color:var(--muted);line-height:1.55;display:block;margin-top:2px}
+  .bigpreset:active{transform:scale(.985)}
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--ink);color:var(--bg);border-radius:999px;
+    padding:11px 20px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:.25s;z-index:50;
+    max-width:88vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.3);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  footer{color:var(--muted);font-size:12.5px;line-height:1.7;margin-top:22px;padding:0 2px}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .preview-col{order:-1}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .exports{grid-template-columns:1fr}
+    .exports .btn{min-height:50px}
+    .legend-grid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
+    .wrap{padding:14px 12px 40px}
+  }
+  @media print{
+    header,.upload,.controls,.viewbar,.exports,.legend-head .btn,footer,.toast,.cellinfo{display:none !important}
+    body{background:#fff}
+    .layout{grid-template-columns:1fr}
+    .panel{box-shadow:none;border:none}
+    .canvasbox{height:auto !important;overflow:visible;border:none;background:#fff}
+    .canvasbox canvas{max-width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="dots" aria-hidden="true">
+      <i style="background:#ff6b5e"></i><i style="background:#f5b921"></i><i style="background:#7ed957"></i>
+      <i style="background:#339af0"></i><i style="background:#9775fa"></i><i style="background:#ff7fa5"></i>
+    </div>
+    <h1>上传图片，生成<span class="hl">拼豆图纸</span></h1>
+    <p class="sub">把真人照片或插画转成一格一颗豆的图纸：支持 200 颗以上宽度、约 4 万豆的大尺寸图纸，自动匹配 MARD 体系色卡、统计每种色号要多少颗，格子里直接标色号。图片只在你的设备上处理，不会上传到任何地方。</p>
+  </header>
+
+  <div class="upload" id="drop">
+    <div class="txt">
+      <b>把图片拖到这里，或点按钮选择</b>
+      <span>支持 JPG、PNG、WebP 等常见格式，也可以直接粘贴图片。图案越简洁、对比越强，拼出来越好看。</span>
+    </div>
+    <button class="btn primary" id="pickBtn" type="button">选择图片</button>
+    <div class="examples">
+      <span>没图？先试试示例：</span>
+      <button class="chip" type="button" data-example="frog">青蛙</button>
+      <button class="chip" type="button" data-example="berry">草莓蛋糕</button>
+      <button class="chip" type="button" data-example="rainbow">彩虹</button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+  </div>
+  <div class="err" id="err" role="alert"></div>
+
+  <div class="layout">
+    <!-- controls -->
+    <div class="panel controls">
+      <section>
+        <h2><span class="n">1</span>原图</h2>
+        <div class="orig">
+          <img id="origImg" alt="原图预览">
+          <div class="meta"><b id="origName">示例图</b><span id="origMeta"></span></div>
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="n">2</span>尺寸</h2>
+        <button class="bigpreset" type="button" id="photoPreset">
+          <b>真人照片大图模式 · 一键约 4 万豆</b>
+          <span>按原图比例把总豆数凑到约 40000 颗（宽度 200 颗上下），同时打开肤色平滑、柔和抖动和 72 色。闲鱼定制图纸那么清晰，靠的就是豆子够多。</span>
+        </button>
+        <div class="row">
+          <label class="lab">尺寸预设（点一下切换）</label>
+          <div class="sizepresets" id="widthPresets">
+            <button class="sizepreset" type="button" data-w="29"><b>挂件 <i>29</i></b><span data-meta></span></button>
+            <button class="sizepreset" type="button" data-w="58"><b>摆件 <i>58</i></b><span data-meta></span></button>
+            <button class="sizepreset" type="button" data-w="87"><b>大图 <i>87</i></b><span data-meta></span></button>
+            <button class="sizepreset" type="button" data-w="116"><b>照片 <i>116</i></b><span data-meta></span></button>
+            <button class="sizepreset" type="button" data-w="200"><b>超大照片 <i>200</i></b><span data-meta></span></button>
+            <button class="sizepreset" type="button" data-w="260"><b>巨幅 <i>260</i></b><span data-meta></span></button>
+          </div>
+          <p class="hint" id="sizeHint">默认摆件 58。上传图片后会智能选默认尺寸：卡通图 58、真人照片 116，你选过尺寸后就不再自动改。</p>
+        </div>
+        <div class="row">
+          <label class="lab" for="widthRange">图纸宽度微调 <b><span id="widthVal">58</span> 颗</b></label>
+          <input type="range" id="widthRange" min="12" max="260" step="1" value="58">
+          <p class="hint">成品 cm 按当前豆子规格和原图比例估算，豆子数是整图约数（去背景后会少一些）。清晰度主要由豆子总数决定：48 宽只有一千多颗，五官必然糊；200×200 就是 40000 颗。一块标准拼板是 29×29，大图建议用 2.6mm 小豆。</p>
+        </div>
+        <div class="row">
+          <label class="lab" for="ratioSel">裁剪比例</label>
+          <select id="ratioSel">
+            <option value="0">原图比例（不裁剪）</option>
+            <option value="1">正方形 1:1（居中裁剪）</option>
+            <option value="1.3333">横版 4:3（居中裁剪）</option>
+            <option value="0.75">竖版 3:4（居中裁剪）</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="lab" for="beadSel">豆子规格</label>
+          <select id="beadSel">
+            <option value="5">5mm 大豆（常用）</option>
+            <option value="2.6">2.6mm 小豆</option>
+          </select>
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="n">3</span>颜色</h2>
+        <div class="row">
+          <label class="lab">取色方式</label>
+          <div class="seg" id="modeSeg">
+            <button type="button" data-mode="palette" class="on">拼豆色卡</button>
+            <button type="button" data-mode="original">原图取色</button>
+          </div>
+          <p class="hint" id="modeHint">把图片颜色匹配到 164 色 MARD 体系色卡（肤色、发色做了加密梯度），清单带色号和数量，照着买豆、拼豆都方便。</p>
+        </div>
+        <div class="row">
+          <label class="lab" for="colorRange">最多用几种颜色 <b><span id="colorVal">36</span> 色</b></label>
+          <input type="range" id="colorRange" min="4" max="96" step="1" value="36">
+          <p class="hint">颜色越少越好拼，越多越还原。真人照片大图建议 56–80 色，肤色过渡才顺；卡通图 12–24 色就够。</p>
+        </div>
+        <div class="switches">
+          <label class="switch">
+            <span>去除背景<small>把和图片边缘连通的背景变成空格，不用拼</small></span>
+            <input type="checkbox" id="bgToggle">
+          </label>
+          <div class="row" id="bgTolRow" hidden>
+            <label class="lab" for="bgTolRange">去背景强度 <b id="bgTolVal">中</b></label>
+            <input type="range" id="bgTolRange" min="8" max="90" step="1" value="38">
+          </div>
+          <label class="switch">
+            <span>照片优化<small>肤色平滑去噪点，同时保住眼睛、嘴唇、发丝的边缘细节</small></span>
+            <input type="checkbox" id="photoOptToggle" checked>
+          </label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label class="lab">抖动过渡</label>
+          <div class="seg" id="ditherSeg">
+            <button type="button" data-dither="0">关闭</button>
+            <button type="button" data-dither="0.5" class="on">柔和 · 照片推荐</button>
+            <button type="button" data-dither="1">强</button>
+          </div>
+          <p class="hint">用相邻颜色的豆子模拟渐变。柔和档只用一半强度，肤色顺滑又不脏；卡通图建议关闭，边缘更干净。</p>
+        </div>
+        <div class="row">
+          <label class="lab" for="satRange">鲜艳度 <b id="satVal">+6</b></label>
+          <input type="range" id="satRange" min="-60" max="80" step="1" value="6">
+        </div>
+        <div class="row">
+          <label class="lab" for="briRange">明暗 <b id="briVal">0</b></label>
+          <input type="range" id="briRange" min="-50" max="50" step="1" value="0">
+        </div>
+        <div class="row">
+          <label class="lab" for="conRange">对比度 <b id="conVal">0</b></label>
+          <input type="range" id="conRange" min="-50" max="50" step="1" value="0">
+        </div>
+        <button class="bigpreset" type="button" id="autoBtn" style="margin:6px 0 4px">
+          <b>自动优化鲜艳度 / 明暗 / 对比度</b>
+          <span>分析照片的亮度、饱和度和对比：偏暗自动提亮、偏灰自动加鲜艳、对比低自动拉开。检测到真人肤色时会收着调，防止脸过曝发黄。</span>
+        </button>
+        <p class="hint" id="autoInfo" aria-live="polite"></p>
+        <div class="switches">
+          <label class="switch">
+            <span>上传后自动优化<small>每换一张图就自动分析并应用，上面的滑杆仍可手动微调</small></span>
+            <input type="checkbox" id="autoToggle" checked>
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="n">4</span>图纸显示</h2>
+        <div class="row">
+          <label class="lab">格子标注</label>
+          <div class="seg" id="labelSeg">
+            <button type="button" data-label="code" class="on">色号 E14</button>
+            <button type="button" data-label="no">编号 1</button>
+            <button type="button" data-label="none">不显示</button>
+          </div>
+          <p class="hint">大图适宽时格子太小标不下，点预览上方「看色号」放大后每格都会显示色号，点「适宽」恢复；下载的图纸 PNG 里始终带色号。</p>
+        </div>
+        <div class="switches">
+          <label class="switch">
+            <span>裁掉空白边<small>自动去掉四周没有豆子的行列</small></span>
+            <input type="checkbox" id="trimToggle" checked>
+          </label>
+          <label class="switch">
+            <span>镜像翻转<small>熨烫后成品是镜像的，文字图案建议打开</small></span>
+            <input type="checkbox" id="mirrorToggle">
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- preview -->
+    <div class="preview-col">
+      <div class="panel preview">
+        <div class="stats">
+          <div class="stat"><b id="stSize">–</b><span>图纸尺寸（颗）</span></div>
+          <div class="stat"><b id="stTotal">–</b><span>豆子总数</span></div>
+          <div class="stat"><b id="stColors">–</b><span>使用颜色</span></div>
+          <div class="stat"><b id="stBoard">–</b><span id="stBoardLab">拼板（29×29）</span></div>
+        </div>
+        <div class="viewbar">
+          <div class="seg" id="viewSeg">
+            <button type="button" data-view="pattern" class="on">图纸模式</button>
+            <button type="button" data-view="beads">拼豆预览</button>
+          </div>
+          <div class="zoom">
+            <button type="button" id="zoomOut" aria-label="缩小">−</button>
+            <button type="button" id="zoomFit" class="wide" aria-label="适宽重置">适宽</button>
+            <button type="button" id="zoomIn" aria-label="放大">+</button>
+            <span id="zoomLab">100%</span>
+            <button type="button" id="zoomCode" class="wide">看色号</button>
+          </div>
+        </div>
+        <div class="canvasbox" id="canvasBox"><canvas id="cv"></canvas></div>
+        <p class="cellinfo" id="cellInfo">双指捏合或点 +/− 缩放，拖动平移，点「适宽」一键恢复；点任意一格看行列和色号，点下方色块高亮单色。</p>
+        <div class="exports">
+          <button class="btn primary" type="button" id="dlPattern">下载图纸 PNG（可打印）</button>
+          <button class="btn" type="button" id="dlPreview">下载成品预览图</button>
+          <button class="btn" type="button" id="copyList">复制颜色清单</button>
+        </div>
+      </div>
+
+      <div class="panel legend">
+        <div class="legend-head">
+          <h2 id="legendTitle">颜色清单：MARD</h2>
+          <button class="btn" type="button" id="clearHi" hidden>取消高亮</button>
+        </div>
+        <p class="hint">色块上是色号，下方 × 数量是这色要多少颗，和图纸格子里的色号一一对应。点任意色块，图纸上只亮起这种颜色。色号按 MARD 体系编排，不同批次会有色差，买豆时请和实物色卡核对颜色。</p>
+        <div class="legend-grid" id="legendGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    小贴士：拼的时候可以先拼轮廓和大色块，再补细节；熨烫前在图纸上核对一遍数量。下载的图纸 PNG 带色号和 MARD 颜色清单，放大看每一格都标着色号，打印出来或存手机里照着拼都行。
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= MARD 体系色卡（164 色） =================
+   A 黄橙 / B 绿 / C 蓝青 / D 紫 / E 肤色棕（加密梯度，真人照片关键）/
+   F 红粉 / G 莫兰迪灰调 / H 黑白灰。色号按 MARD 体系编排，买豆请核对实物色卡。 */
+var PALETTE = (
+"A1:奶黄:FFF3C4|A2:米黄:FFE9A8|A3:柠檬黄:FFDB6B|A4:明黄:FFCC33|A5:金黄:F5B921|A6:橙黄:F09A1D|"+
+"A7:橙色:E67E22|A8:深橙:D95D0F|A9:焦橙:B84A0A|A10:浅橙:FFD1A3|A11:蜜橙:FFB27A|A12:杏橙:F68B4A|"+
+"A13:橘红:E86A2C|A14:赭橙:C6531A|A15:卡其黄:E8C476|A16:暗金:C9A227|A17:古铜:9C7A1E|A18:鹅黄:F7E7B4|"+
+"B1:嫩绿:D9F2D0|B2:薄荷:B8E6C9|B3:草绿:A8E063|B4:亮绿:7ED957|B5:鲜绿:5CB85C|B6:薄荷绿:43B581|"+
+"B7:翠绿:2E9E6B|B8:深绿:1F7A4D|B9:墨绿:14532D|B10:灰绿:8FA98F|B11:豆绿:6B8E6B|B12:橄榄:556B2F|"+
+"B13:苔绿:3E5C3A|B14:浅芽绿:CDEAC0|B15:黄绿:9BC53D|B16:森绿:6A994E|B17:松绿:386641|B18:深松:1B4332|"+
+"C1:冰蓝:E3F2FD|C2:浅蓝:D6F0FF|C3:天蓝:A5D8FF|C4:湖蓝:74C0FC|C5:宝蓝:4DABF7|C6:蓝色:339AF0|"+
+"C7:深蓝:1971C2|C8:藏蓝:0B3D91|C9:夜蓝:12284B|C10:浅青:B2F2E8|C11:水青:8CE8DD|C12:青色:63E6BE|"+
+"C13:蓝绿:20C997|C14:深青:0CA678|C15:墨青:087F5B|C16:雾蓝:5E8B9E|C17:钢蓝:3A6EA5|C18:黛蓝:274C77|"+
+"C19:灰蓝:89B0C9|C20:月白蓝:C7D8E8|"+
+"D1:粉紫:F3D9FA|D2:浅紫:EBD9FF|D3:薰衣草:D0BFFF|D4:紫罗兰:B197FC|D5:紫色:9775FA|D6:深紫:845EF7|"+
+"D7:靛紫:6741D9|D8:深靛:4C2A85|D9:夜紫:2E1A47|D10:藕粉紫:E5B8D8|D11:烟紫:C98BB9|D12:灰紫:A2679E|"+
+"D13:葡萄紫:7D4A7E|D14:深梅紫:5B2A5E|D15:雾紫:D8C7E8|D16:蓝紫:8E7CC3|"+
+"E1:极浅肤:FFF2E8|E2:浅肤:FFE8D6|E3:肤色浅:FFDEC4|E4:肤色:FBD3B0|E5:暖肤:F6C79E|E6:蜜肤:F0B98A|"+
+"E7:小麦肤:E8A97A|E8:健康肤:DE9A68|E9:古铜肤:D18A58|E10:深肤:C27A4A|E11:棕肤:AE683C|E12:深棕肤:96552F|"+
+"E13:粉调浅肤:F9DCCB|E14:粉肤:F4C8AC|E15:桃肤:EFB59B|E16:腮红肤:E69F83|E17:暖影肤:D98A6D|E18:影肤:C97455|"+
+"E19:灰粉影:D8B4A6|E20:藕灰影:C8A294|E21:灰棕影:B08A7A|E22:深影:96705F|E23:暗影棕:7D5A4A|E24:驼色:E0B48C|"+
+"E25:浅棕:CCA06F|E26:棕色:B07F4F|E27:深棕:8A5F36|E28:咖啡:6F4527|E29:深咖啡:54331E|E30:发棕:3E2616|"+
+"E31:近黑棕:2A1A10|E32:奶茶肤:F2D5B8|"+
+"F1:蜜桃粉:FFC9B8|F2:浅粉:FFD6E0|F3:粉红:FFABC4|F4:玫粉:FF7FA5|F5:深粉:F4537E|F6:玫瑰红:E5395F|"+
+"F7:胭脂:C2183F|F8:酒红:8E1F2F|F9:深酒红:5E1420|F10:红棕:A85B3F|F11:深红棕:6E2B23|F12:砖红:B03A2E|"+
+"F13:正红:D92B2B|F14:朱红:F4513C|F15:珊瑚红:FF6B5E|F16:蜜桃:F7B08C|F17:棕:9C6644|F18:焦糖棕:C68642|"+
+"F19:浅驼:E0A878|F20:珊瑚粉:FF8A7A|F21:浅珊瑚:F28B82|F22:豆沙红:E57373|F23:浅桃红:F5A38F|F24:陶红:D96C5F|"+
+"F25:深红:A93226|F26:暗红:7B241C|"+
+"G1:米灰:E8E3D9|G2:燕麦灰:D5CDBF|G3:灰米:B8AE9E|G4:雾灰棕:9A8F7D|G5:深灰棕:7A7263|G6:灰青:A8B5B2|"+
+"G7:雾青:8AA39E|G8:灰绿青:6E8B87|G9:深灰绿:52796F|G10:灰蓝白:C9D1D9|G11:雾蓝灰:A3B1BF|G12:蓝灰:7D8FA3|"+
+"G13:深蓝灰:5A6E82|G14:黛灰:3E4E5E|G15:藕灰:D9C7C0|G16:灰藕:BFA8A0|G17:灰咖:9E8578|G18:深灰咖:6E5A4E|"+
+"H1:纯白:FFFFFF|H2:暖白:F7F3EA|H3:奶白:F2EFE6|H4:浅灰:E8E8E8|H5:银灰:D9D9D9|H6:中浅灰:C4C4C4|"+
+"H7:中灰:A8A8A8|H8:深灰:8A8A8A|H9:灰:6E6E6E|H10:炭灰:555555|H11:深炭:3D3D3D|H12:近黑:2B2B2B|"+
+"H13:墨黑:1A1A1A|H14:纯黑:000000|H15:冷白:EDEFF2|H16:冷灰:9AA0A6"
+).split("|").map(function(p){
+  var a=p.split(":"), hex="#"+a[2], rgb=hexRgb(hex);
+  return {code:a[0], name:a[1], hex:hex, r:rgb[0], g:rgb[1], b:rgb[2], lab:rgbLab(rgb[0],rgb[1],rgb[2])};
+});
+
+function hexRgb(h){ return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
+function rgbHex(r,g,b){
+  function c(v){ v=Math.max(0,Math.min(255,Math.round(v))); return (v<16?"0":"")+v.toString(16); }
+  return ("#"+c(r)+c(g)+c(b)).toUpperCase();
+}
+/* sRGB -> CIE Lab (D65)，用于按人眼感知找最接近的豆子颜色 */
+function rgbLab(r,g,b){
+  function f(v){ v/=255; return v>0.04045 ? Math.pow((v+0.055)/1.055,2.4) : v/12.92; }
+  var R=f(r),G=f(g),B=f(b);
+  var X=(R*0.4124+G*0.3576+B*0.1805)/0.95047;
+  var Y=(R*0.2126+G*0.7152+B*0.0722)/1.0;
+  var Z=(R*0.0193+G*0.1192+B*0.9505)/1.08883;
+  function t(v){ return v>0.008856 ? Math.cbrt(v) : 7.787*v+16/116; }
+  var fx=t(X),fy=t(Y),fz=t(Z);
+  return [116*fy-16, 500*(fx-fy), 200*(fy-fz)];
+}
+function labDist2(a,b){ var d0=a[0]-b[0],d1=a[1]-b[1],d2=a[2]-b[2]; return d0*d0+d1*d1+d2*d2; }
+function nearestIn(lab, list){
+  var best=null,bd=Infinity;
+  for(var i=0;i<list.length;i++){ var d=labDist2(lab,list[i].lab); if(d<bd){bd=d;best=list[i];} }
+  return best;
+}
+
+/* ================= 状态 ================= */
+var state = {
+  img:null,          /* HTMLImageElement 或 canvas */
+  imgName:"示例图",
+  mode:"palette",
+  view:"pattern",
+  dither:0.5,        /* 0 关 / 0.5 柔和 / 1 强 */
+  sizeTouched:false, /* 用户选过尺寸后，智能默认不再改 */
+  labelMode:"code",  /* code 色号 / no 编号 / none */
+  highlight:null,    /* 被高亮的图例编号 index */
+  grid:null,         /* {w,h,cells:[colorObj|null], legend:[{...color,count,no}]} */
+  zoomScale:1,       /* 1=适宽，放大倍数（有上下限，见 minScaleFor/maxScaleFor） */
+  panX:0, panY:0     /* 图纸左上角在预览框内的偏移（CSS 像素） */
+};
+var $ = function(id){ return document.getElementById(id); };
+var els = {};
+["drop","file","pickBtn","err","origImg","origName","origMeta","widthRange","widthVal","widthPresets",
+ "ratioSel","beadSel","sizeHint","modeSeg","modeHint","colorRange","colorVal","bgToggle","bgTolRow","bgTolRange","bgTolVal",
+ "ditherSeg","photoOptToggle","photoPreset","satRange","satVal","briRange","briVal","conRange","conVal","autoBtn","autoInfo","autoToggle","labelSeg","trimToggle",
+ "mirrorToggle","stSize","stTotal","stColors","stBoard","stBoardLab","viewSeg","zoomIn","zoomOut","zoomFit","zoomLab","zoomCode",
+ "canvasBox","cv","cellInfo","dlPattern","dlPreview","copyList","legendGrid","legendTitle","clearHi","toast"
+].forEach(function(id){ els[id]=$(id); });
+
+function toast(msg){
+  els.toast.textContent=msg; els.toast.classList.add("show");
+  clearTimeout(toast._t); toast._t=setTimeout(function(){ els.toast.classList.remove("show"); },2400);
+}
+function showErr(msg){ els.err.textContent=msg; els.err.classList.add("show"); }
+function hideErr(){ els.err.classList.remove("show"); }
+
+/* ================= 示例图（程序绘制，保证打开就能用） ================= */
+function makeExample(kind){
+  var c=document.createElement("canvas"); c.width=640; c.height=640;
+  var x=c.getContext("2d");
+  x.fillStyle="#FFFFFF"; x.fillRect(0,0,640,640);
+  if(kind==="frog"){
+    x.fillStyle="#8FE3F0"; x.fillRect(0,0,640,640);
+    x.fillStyle="#FFFFFF";
+    [[110,110,58],[180,95,44],[500,90,52],[560,120,40]].forEach(function(cl){
+      x.beginPath(); x.arc(cl[0],cl[1],cl[2],0,7); x.arc(cl[0]+cl[2]*0.9,cl[1]+8,cl[2]*0.75,0,7); x.fill();
+    });
+    x.fillStyle="#7ED957";
+    x.beginPath(); x.ellipse(320,400,205,175,0,0,7); x.fill();          /* 脸 */
+    x.beginPath(); x.arc(205,245,72,0,7); x.arc(435,245,72,0,7); x.fill(); /* 眼窝 */
+    x.fillStyle="#FFF3C4";
+    x.beginPath(); x.ellipse(320,470,130,92,0,0,7); x.fill();           /* 肚皮/下巴 */
+    x.fillStyle="#FFFFFF";
+    x.beginPath(); x.arc(205,245,52,0,7); x.arc(435,245,52,0,7); x.fill();
+    x.fillStyle="#2B2B2B";
+    x.beginPath(); x.arc(205,252,27,0,7); x.arc(435,252,27,0,7); x.fill();
+    x.fillStyle="#FFFFFF";
+    x.beginPath(); x.arc(196,242,9,0,7); x.arc(426,242,9,0,7); x.fill();
+    x.fillStyle="#FFABC4";
+    x.beginPath(); x.ellipse(165,425,42,26,0,0,7); x.ellipse(475,425,42,26,0,0,7); x.fill(); /* 腮红 */
+    x.strokeStyle="#2B2B2B"; x.lineWidth=13; x.lineCap="round";
+    x.beginPath(); x.arc(320,415,72,0.25*Math.PI,0.75*Math.PI); x.stroke(); /* 嘴 */
+    x.fillStyle="#F5B921";
+    x.beginPath(); x.moveTo(320,88); x.lineTo(352,150); x.lineTo(288,150); x.closePath(); x.fill(); /* 小皇冠尖 */
+    x.fillRect(282,148,76,26);
+  } else if(kind==="berry"){
+    x.fillStyle="#FFF1F4"; x.fillRect(0,0,640,640);
+    x.fillStyle="#F5C99B"; x.fillRect(150,360,340,150);                 /* 蛋糕体 */
+    x.fillStyle="#FFABC4"; x.fillRect(150,360,340,58);                  /* 奶油层 */
+    x.fillStyle="#FFFFFF";
+    for(var i=0;i<6;i++){ x.beginPath(); x.arc(178+i*57,418,29,0,7); x.fill(); } /* 奶油滴 */
+    x.fillStyle="#E3E3E3"; x.beginPath(); x.ellipse(320,540,235,34,0,0,7); x.fill(); /* 盘子 */
+    x.fillStyle="#D92B2B";
+    [[235,300],[320,272],[405,300]].forEach(function(p){                /* 草莓 */
+      x.beginPath(); x.moveTo(p[0]-46,p[1]-28);
+      x.quadraticCurveTo(p[0],p[1]+78,p[0],p[1]+82);
+      x.quadraticCurveTo(p[0],p[1]+78,p[0]+46,p[1]-28);
+      x.quadraticCurveTo(p[0],p[1]-52,p[0]-46,p[1]-28); x.fill();
+    });
+    x.fillStyle="#2E9E6B";
+    [[235,262],[320,234],[405,262]].forEach(function(p){
+      x.beginPath(); x.ellipse(p[0],p[1],40,17,0,0,7); x.fill();
+      x.fillRect(p[0]-5,p[1]-34,10,24);
+    });
+    x.fillStyle="#FFE9B8";
+    [[218,300],[252,322],[235,348],[303,272],[337,294],[320,320],[388,300],[422,322],[405,348]].forEach(function(p){
+      x.beginPath(); x.ellipse(p[0],p[1],6,10,0,0,7); x.fill();         /* 草莓籽 */
+    });
+    x.fillStyle="#FF7FA5";
+    [[120,150],[520,140],[160,90],[480,90]].forEach(function(p){        /* 小爱心 */
+      x.beginPath(); x.moveTo(p[0],p[1]+26);
+      x.bezierCurveTo(p[0]-42,p[1]-6,p[0]-20,p[1]-38,p[0],p[1]-14);
+      x.bezierCurveTo(p[0]+20,p[1]-38,p[0]+42,p[1]-6,p[0],p[1]+26); x.fill();
+    });
+  } else {
+    x.fillStyle="#D6F0FF"; x.fillRect(0,0,640,640);
+    var cols=["#F4513C","#F07F13","#FFC93C","#7ED957","#339AF0","#9775FA"];
+    cols.forEach(function(col,i){
+      x.strokeStyle=col; x.lineWidth=44;
+      x.beginPath(); x.arc(320,520,262-i*44,Math.PI,2*Math.PI); x.stroke();
+    });
+    x.fillStyle="#FFFFFF";
+    [[118,520],[190,498],[452,498],[524,520]].forEach(function(p){
+      x.beginPath(); x.arc(p[0],p[1],56,0,7); x.arc(p[0]+48,p[1]+10,42,0,7); x.arc(p[0]-48,p[1]+12,40,0,7); x.fill();
+    });
+    x.fillStyle="#FFC93C"; x.beginPath(); x.arc(110,118,56,0,7); x.fill();
+    x.strokeStyle="#F5A623"; x.lineWidth=12; x.lineCap="round";
+    for(var a=0;a<8;a++){
+      var t=a*Math.PI/4;
+      x.beginPath();
+      x.moveTo(110+Math.cos(t)*74,118+Math.sin(t)*74);
+      x.lineTo(110+Math.cos(t)*98,118+Math.sin(t)*98);
+      x.stroke();
+    }
+    x.fillStyle="#2B2B2B";
+    x.beginPath(); x.arc(92,108,7,0,7); x.arc(128,108,7,0,7); x.fill();
+    x.strokeStyle="#2B2B2B"; x.lineWidth=8;
+    x.beginPath(); x.arc(110,122,24,0.2*Math.PI,0.8*Math.PI); x.stroke();
+  }
+  return c;
+}
+
+/* ================= 图片载入 ================= */
+function setSource(img, name, w, h, isExample){
+  state.img=img; state.imgName=name; state.highlight=null; resetZoom(false);
+  els.origName.textContent=name;
+  els.origMeta.textContent=w+" × "+h+" 像素";
+  if(img instanceof HTMLCanvasElement){ els.origImg.src=img.toDataURL("image/png"); }
+  hideErr();
+  if(isExample){
+    setAdjust(6,0,0);
+    els.autoInfo.textContent="示例图使用默认参数。上传你自己的照片后，会自动分析亮度、饱和度和对比并调整。";
+  }else{
+    if(!state.sizeTouched) applySmartSize();
+    else els.sizeHint.textContent="已保留你选的尺寸（宽 "+els.widthRange.value+" 颗）。点上方预设或拖滑杆可随时改。";
+    if(els.autoToggle.checked) applyAutoOptimize(false);
+  }
+  generate();
+}
+function loadFile(file){
+  if(!file) return;
+  if(file.type && file.type.indexOf("image/")!==0){
+    showErr("这个文件不是图片，换一张 JPG 或 PNG 试试。"); return;
+  }
+  var url=URL.createObjectURL(file);
+  var img=new Image();
+  img.onload=function(){
+    els.origImg.src=url;
+    setSource(img, file.name||"我的图片", img.naturalWidth, img.naturalHeight);
+    toast("图片已载入，图纸生成好了");
+  };
+  img.onerror=function(){
+    URL.revokeObjectURL(url);
+    showErr("这张图片打不开，可能是 HEIC 等浏览器不支持的格式。先转成 JPG 或 PNG 再上传试试。");
+  };
+  img.src=url;
+}
+els.pickBtn.addEventListener("click",function(){ els.file.click(); });
+els.file.addEventListener("change",function(){
+  if(els.file.files[0]) loadFile(els.file.files[0]);
+  els.file.value="";
+});
+["dragenter","dragover"].forEach(function(ev){
+  els.drop.addEventListener(ev,function(e){ e.preventDefault(); els.drop.classList.add("drag"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  els.drop.addEventListener(ev,function(e){ e.preventDefault(); els.drop.classList.remove("drag"); });
+});
+els.drop.addEventListener("drop",function(e){
+  var f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if(f) loadFile(f);
+});
+document.addEventListener("paste",function(e){
+  var items=(e.clipboardData||{}).items||[];
+  for(var i=0;i<items.length;i++){
+    if(items[i].type.indexOf("image/")===0){ loadFile(items[i].getAsFile()); break; }
+  }
+});
+document.querySelectorAll("[data-example]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    var names={frog:"示例图 · 青蛙",berry:"示例图 · 草莓蛋糕",rainbow:"示例图 · 彩虹"};
+    setSource(makeExample(btn.dataset.example), names[btn.dataset.example], 640, 640, true);
+  });
+});
+
+/* ================= 采样：图片 -> 格子像素 ================= */
+function samplePixels(){
+  var img=state.img;
+  var sw=img.naturalWidth||img.width, sh=img.naturalHeight||img.height;
+  var ratio=parseFloat(els.ratioSel.value);
+  var sx=0,sy=0,cw=sw,ch=sh;
+  if(ratio>0){
+    if(sw/sh>ratio){ cw=Math.round(sh*ratio); sx=Math.round((sw-cw)/2); }
+    else{ ch=Math.round(sw/ratio); sy=Math.round((sh-ch)/2); }
+  }
+  var gw=parseInt(els.widthRange.value,10);
+  var gh=Math.max(1,Math.round(gw*ch/cw));
+  /* 大图上限：单边 360、总豆数约 9 万，手机上也能流畅生成 */
+  var MAX_TOTAL=90000, MAX_SIDE=360;
+  if(gw*gh>MAX_TOTAL){
+    var k=Math.sqrt(MAX_TOTAL/(gw*gh));
+    gw=Math.max(1,Math.floor(gw*k)); gh=Math.max(1,Math.floor(gh*k));
+  }
+  if(gh>MAX_SIDE){ gw=Math.max(1,Math.round(gw*MAX_SIDE/gh)); gh=MAX_SIDE; }
+  if(gw>MAX_SIDE){ gh=Math.max(1,Math.round(gh*MAX_SIDE/gw)); gw=MAX_SIDE; }
+
+  /* 3 倍超采样：先缩到格子的 3 倍，再用中心加权平均合成一格，
+     每颗豆的颜色是它覆盖区域的真实平均，肤色梯度顺、边缘不糊成一团 */
+  var SS=3, tw=gw*SS, th=gh*SS;
+  var cur=document.createElement("canvas"); cur.width=cw; cur.height=ch;
+  var cx=cur.getContext("2d",{willReadFrequently:true});
+  cx.drawImage(img,sx,sy,cw,ch,0,0,cw,ch);
+  while(cur.width>tw*2 || cur.height>th*2){
+    var nw=Math.max(tw,Math.floor(cur.width/2)), nh=Math.max(th,Math.floor(cur.height/2));
+    var nxt=document.createElement("canvas"); nxt.width=nw; nxt.height=nh;
+    var nx=nxt.getContext("2d",{willReadFrequently:true});
+    nx.imageSmoothingEnabled=true; nx.imageSmoothingQuality="high";
+    nx.drawImage(cur,0,0,nw,nh);
+    cur=nxt;
+  }
+  var fin=document.createElement("canvas"); fin.width=tw; fin.height=th;
+  var fx=fin.getContext("2d",{willReadFrequently:true});
+  fx.imageSmoothingEnabled=true; fx.imageSmoothingQuality="high";
+  fx.drawImage(cur,0,0,tw,th);
+  var data=fx.getImageData(0,0,tw,th).data;
+
+  var sat=1+parseInt(els.satRange.value,10)/100;
+  var bri=parseInt(els.briRange.value,10)*1.6;
+  var con=parseInt(els.conRange.value,10);
+  var conF=(259*(con*2.55+255))/(255*(259-con*2.55));
+  var W3=[1,2,1, 2,4,2, 1,2,1];
+  var px=new Array(gw*gh);
+  for(var gy=0;gy<gh;gy++){
+    for(var gx=0;gx<gw;gx++){
+      var r=0,g=0,b=0,aw=0;
+      for(var dy=0;dy<SS;dy++)for(var dx=0;dx<SS;dx++){
+        var si=((gy*SS+dy)*tw+(gx*SS+dx))*4, wgt=W3[dy*SS+dx], a=data[si+3]/255;
+        /* 透明像素按白色合成并降权，半透明边缘不发黑 */
+        r+=(data[si]*a+255*(1-a))*wgt;
+        g+=(data[si+1]*a+255*(1-a))*wgt;
+        b+=(data[si+2]*a+255*(1-a))*wgt;
+        aw+=a*wgt;
+      }
+      if(aw<16*0.35){ px[gy*gw+gx]=null; continue; }
+      r/=16; g/=16; b/=16;
+      var gray=0.299*r+0.587*g+0.114*b;
+      r=gray+(r-gray)*sat; g=gray+(g-gray)*sat; b=gray+(b-gray)*sat;
+      r=conF*(r-128)+128+bri; g=conF*(g-128)+128+bri; b=conF*(b-128)+128+bri;
+      px[gy*gw+gx]=[clamp255(r),clamp255(g),clamp255(b)];
+    }
+  }
+  return {w:gw,h:gh,px:px};
+}
+function clamp255(v){ return Math.max(0,Math.min(255,v)); }
+
+/* 去背景：从四边洪水填充，只去掉与边缘连通的背景色，主体内部同色保留 */
+function removeBackground(s){
+  var w=s.w,h=s.h,px=s.px;
+  /* 背景色 = 图片边缘出现最多的颜色（主体碰到角落时也不会被污染） */
+  var buckets={};
+  function sampleEdge(c){
+    if(!c) return;
+    var key=(c[0]>>4)+","+(c[1]>>4)+","+(c[2]>>4);
+    if(!buckets[key]) buckets[key]={n:0,r:0,g:0,b:0};
+    var bk=buckets[key]; bk.n++; bk.r+=c[0]; bk.g+=c[1]; bk.b+=c[2];
+  }
+  for(var ex=0;ex<w;ex++){ sampleEdge(px[ex]); sampleEdge(px[(h-1)*w+ex]); }
+  for(var ey=0;ey<h;ey++){ sampleEdge(px[ey*w]); sampleEdge(px[ey*w+w-1]); }
+  var best=null;
+  Object.keys(buckets).forEach(function(k){
+    if(!best||buckets[k].n>best.n) best=buckets[k];
+  });
+  if(!best) return;
+  var bg=[best.r/best.n,best.g/best.n,best.b/best.n];
+  var tol=parseInt(els.bgTolRange.value,10);
+  var tol2=tol*tol*3;
+  function isBg(c){
+    if(!c) return true;
+    var d0=c[0]-bg[0],d1=c[1]-bg[1],d2=c[2]-bg[2];
+    return d0*d0*0.30+d1*d1*0.59+d2*d2*0.11 < tol2/3;
+  }
+  var seen=new Uint8Array(w*h), stack=[];
+  for(var x=0;x<w;x++){ stack.push(x); stack.push((h-1)*w+x); }
+  for(var y=0;y<h;y++){ stack.push(y*w); stack.push(y*w+w-1); }
+  while(stack.length){
+    var idx=stack.pop();
+    if(seen[idx]) continue;
+    seen[idx]=1;
+    if(!isBg(px[idx])) continue;
+    px[idx]=null;
+    var cx=idx%w, cy=(idx/w)|0;
+    if(cx>0)stack.push(idx-1);
+    if(cx<w-1)stack.push(idx+1);
+    if(cy>0)stack.push(idx-w);
+    if(cy<h-1)stack.push(idx+w);
+  }
+}
+
+/* 中位切分量化（原图取色模式）：先做 5 位色直方图再加权切分，
+   4 万格也很快，不会因为像素多就卡住 */
+function medianCut(px, maxColors){
+  var hist={};
+  px.forEach(function(c){
+    if(!c) return;
+    var key=((c[0]>>3)<<10)|((c[1]>>3)<<5)|(c[2]>>3);
+    var e=hist[key];
+    if(!e) e=hist[key]={n:0,r:0,g:0,b:0};
+    e.n++; e.r+=c[0]; e.g+=c[1]; e.b+=c[2];
+  });
+  var entries=Object.keys(hist).map(function(k){
+    var e=hist[k];
+    return {n:e.n,c:[e.r/e.n,e.g/e.n,e.b/e.n]};
+  });
+  if(!entries.length) return [];
+  var boxes=[entries];
+  while(boxes.length<maxColors){
+    var bi=-1,bScore=-1,bCh=0;
+    boxes.forEach(function(box,i){
+      if(box.length<2) return;
+      var total=0; box.forEach(function(e){ total+=e.n; });
+      for(var ch=0;ch<3;ch++){
+        var mn=255,mx=0;
+        box.forEach(function(e){ if(e.c[ch]<mn)mn=e.c[ch]; if(e.c[ch]>mx)mx=e.c[ch]; });
+        var score=(mx-mn)*Math.sqrt(total);
+        if(score>bScore){ bScore=score; bi=i; bCh=ch; }
+      }
+    });
+    if(bi<0||bScore<=0) break;
+    var box=boxes.splice(bi,1)[0].sort(function(a,b){ return a.c[bCh]-b.c[bCh]; });
+    var tot=0; box.forEach(function(e){ tot+=e.n; });
+    var acc=0,cut=1;
+    for(var i=0;i<box.length-1;i++){ acc+=box[i].n; if(acc>=tot/2){ cut=i+1; break; } }
+    boxes.push(box.slice(0,cut)); boxes.push(box.slice(cut));
+  }
+  return boxes.filter(function(b){return b.length;}).map(function(box){
+    var r=0,g=0,b=0,n=0;
+    box.forEach(function(e){ r+=e.c[0]*e.n; g+=e.c[1]*e.n; b+=e.c[2]*e.n; n+=e.n; });
+    r/=n;g/=n;b/=n;
+    return {code:"",name:"",hex:rgbHex(r,g,b),r:r,g:g,b:b,lab:rgbLab(r,g,b)};
+  });
+}
+
+/* 带缓存的最近色查找：颜色先量化到 4 的步长，4 万格里绝大多数直接命中缓存 */
+function makeNearest(list){
+  var cache=new Map();
+  return function(r,g,b){
+    var qr=Math.max(0,Math.min(63,Math.round(r/4)));
+    var qg=Math.max(0,Math.min(63,Math.round(g/4)));
+    var qb=Math.max(0,Math.min(63,Math.round(b/4)));
+    var key=(qr<<12)|(qg<<6)|qb;
+    var hit=cache.get(key);
+    if(hit) return hit;
+    var m=nearestIn(rgbLab(qr*4,qg*4,qb*4),list);
+    cache.set(key,m);
+    return m;
+  };
+}
+
+/* 照片优化：双边平滑（只和颜色相近的邻居平均，肤色去噪、边缘不糊）
+   + 轻微锐化（眼睛嘴唇发丝更利落）。原地修改 px。 */
+function photoOptimize(s){
+  var w=s.w,h=s.h,src=s.px;
+  var out=new Array(w*h);
+  var SIG=30, sig2=2*SIG*SIG;
+  for(var y=0;y<h;y++){
+    for(var x=0;x<w;x++){
+      var idx=y*w+x, c=src[idx];
+      if(!c){ out[idx]=null; continue; }
+      var r=0,g=0,b=0,wsum=0;
+      for(var dy=-1;dy<=1;dy++){
+        var yy=y+dy; if(yy<0||yy>=h) continue;
+        for(var dx=-1;dx<=1;dx++){
+          var xx=x+dx; if(xx<0||xx>=w) continue;
+          var n=src[yy*w+xx]; if(!n) continue;
+          var dr=n[0]-c[0],dg=n[1]-c[1],db=n[2]-c[2];
+          var d2=dr*dr*0.3+dg*dg*0.59+db*db*0.11;
+          var wgt=Math.exp(-d2/sig2)*((dx===0&&dy===0)?2:1);
+          r+=n[0]*wgt; g+=n[1]*wgt; b+=n[2]*wgt; wsum+=wgt;
+        }
+      }
+      out[idx]=[r/wsum,g/wsum,b/wsum];
+    }
+  }
+  /* 锐化：原图与平滑图的差放大 0.35 倍加回去，增量限幅防噪点 */
+  for(var i=0;i<w*h;i++){
+    var o=out[i], c2=src[i];
+    if(!o||!c2) continue;
+    for(var ch=0;ch<3;ch++){
+      var delta=(c2[ch]-o[ch])*0.35;
+      if(delta>16)delta=16; if(delta<-16)delta=-16;
+      o[ch]=clamp255(o[ch]+delta);
+    }
+  }
+  s.px=out;
+}
+
+/* 选色：不能只按数量取前 N（眼睛、嘴唇面积小会被挤掉、糊进肤色）。
+   贪心选「数量够多、且和已选颜色差别大」的颜色，小面积关键色也能留住。 */
+function pickPaletteColors(counts, maxColors){
+  var used=PALETTE.filter(function(p){ return counts[p.code]; });
+  if(used.length<=maxColors) return used;
+  used.sort(function(a,b){ return counts[b.code]-counts[a.code]; });
+  var selected=[used[0]];
+  var rest=used.slice(1);
+  var minD=rest.map(function(p){ return labDist2(p.lab,selected[0].lab); });
+  while(selected.length<maxColors && rest.length){
+    var bi=-1,bs=-1;
+    for(var i=0;i<rest.length;i++){
+      var score=Math.sqrt(counts[rest[i].code])*Math.sqrt(minD[i]);
+      if(score>bs){ bs=score; bi=i; }
+    }
+    var pick=rest.splice(bi,1)[0];
+    minD.splice(bi,1);
+    selected.push(pick);
+    for(var j=0;j<rest.length;j++){
+      var d=labDist2(rest[j].lab,pick.lab);
+      if(d<minD[j]) minD[j]=d;
+    }
+  }
+  return selected;
+}
+
+/* ================= 自动优化：分析照片 -> 鲜艳度/明暗/对比度 =================
+   中心加权统计（主体通常在中间，背景不带偏判断），
+   用亮度分位数看偏暗/对比、用平均饱和度看偏灰，
+   检测到肤色时收紧提亮和加饱和，防止脸过曝发黄。 */
+function analyzeImage(){
+  var img=state.img; if(!img) return null;
+  var sw=img.naturalWidth||img.width, sh=img.naturalHeight||img.height;
+  var scale=Math.min(1,180/Math.max(sw,sh));
+  var w=Math.max(1,Math.round(sw*scale)), h=Math.max(1,Math.round(sh*scale));
+  var c=document.createElement("canvas"); c.width=w; c.height=h;
+  var x=c.getContext("2d",{willReadFrequently:true});
+  x.drawImage(img,0,0,w,h);
+  var data;
+  try{ data=x.getImageData(0,0,w,h).data; }catch(e){ return null; }
+  var hist=new Float64Array(256), histTotal=0;
+  var satSum=0,satW=0,totalW=0,hiClip=0;
+  var skinW=0,skinLum=0;
+  for(var yy=0;yy<h;yy++){
+    for(var xx=0;xx<w;xx++){
+      var i=(yy*w+xx)*4, a=data[i+3];
+      if(a<128) continue;
+      var r=data[i],g=data[i+1],b=data[i+2];
+      var dx=(xx/w-0.5)*2, dy=(yy/h-0.5)*2;
+      var wgt=0.35+0.65*Math.exp(-(dx*dx+dy*dy)*1.4);
+      totalW+=wgt;
+      var lum=0.299*r+0.587*g+0.114*b;
+      if(lum>248) hiClip+=wgt;
+      if(lum>=4&&lum<=248){ hist[Math.round(lum)]+=wgt; histTotal+=wgt; }
+      var mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+      if(lum>25&&lum<235){
+        satSum+=(mx===0?0:(mx-mn)/mx)*wgt; satW+=wgt;
+      }
+      /* 肤色检测（YCbCr 常用范围） */
+      var cb=128-0.168736*r-0.331264*g+0.5*b;
+      var cr=128+0.5*r-0.418688*g-0.081312*b;
+      if(r>60&&r>g&&g>=b&&cb>72&&cb<132&&cr>128&&cr<178&&(mx-mn)>12){
+        skinW+=wgt; skinLum+=lum*wgt;
+      }
+    }
+  }
+  if(!histTotal||!totalW) return null;
+  function pct(p){
+    var need=histTotal*p, acc=0;
+    for(var v=0;v<256;v++){ acc+=hist[v]; if(acc>=need) return v; }
+    return 255;
+  }
+  var p10=pct(0.10), p40=pct(0.40), p90=pct(0.90);
+  var meanSat=satW?satSum/satW:0.3;
+  var skinRatio=skinW/totalW;
+  var skinMeanLum=skinW?skinLum/skinW:0;
+  var hiRatio=hiClip/totalW;
+
+  var reasons=[];
+  /* 明暗：以偏暗部的主体亮度 p40 为准，目标约 108；提亮比压暗更积极 */
+  /* 提亮积极、压暗保守：亮背景人像的 p40 本来就高，不能把脸压黑 */
+  var bri=p40<108?Math.round((108-p40)/1.6*0.8):Math.round((124-p40)/1.6*0.45);
+  bri=Math.max(-8,Math.min(24,bri));
+  if(hiRatio>0.16) bri=Math.min(bri,-2);
+  else if(hiRatio>0.09) bri=Math.min(bri,4);
+  if(p40<82) reasons.push("照片偏暗，已提亮");
+  else if(p40>155) reasons.push("照片偏亮，已压一点");
+  /* 对比：p10-p90 跨度目标约 165 */
+  var range=p90-p10;
+  var con=Math.round((165-range)/3.2);
+  con=Math.max(-10,Math.min(26,con));
+  if(bri>14) con=Math.min(con,18);
+  if(range<115) reasons.push("对比偏低，已拉开");
+  else if(range>205) reasons.push("对比过强，已柔和");
+  /* 鲜艳度：平均饱和度目标约 0.36，拼豆色卡本身偏鲜艳，略留余量 */
+  var sat=Math.round((0.36-meanSat)*150);
+  sat=Math.max(-18,Math.min(38,sat));
+  if(meanSat<0.20) reasons.push("颜色偏灰，已加鲜艳");
+  else if(meanSat>0.48) reasons.push("颜色已很鲜艳，已收一点");
+  /* 肤色保护 */
+  if(skinRatio>0.08){
+    sat=Math.min(sat,skinMeanLum>175?8:16);
+    con=Math.min(con,16);
+    if(skinMeanLum>170) bri=Math.min(bri,4);
+    else if(skinMeanLum>150) bri=Math.min(bri,10);
+    else bri=Math.min(bri,18);
+    reasons.push("检测到真人肤色，已保护不过曝");
+  }
+  if(!reasons.length) reasons.push("光线和颜色比较均衡，小幅微调");
+  return {sat:sat,bri:bri,con:con,reasons:reasons,skinRatio:skinRatio};
+}
+function fmtSigned(v){ return (v>0?"+":"")+v; }
+function setAdjust(sat,bri,con){
+  els.satRange.value=sat; els.satVal.textContent=fmtSigned(sat);
+  els.briRange.value=bri; els.briVal.textContent=fmtSigned(bri);
+  els.conRange.value=con; els.conVal.textContent=fmtSigned(con);
+}
+function applyAutoOptimize(regen){
+  var r=analyzeImage();
+  if(!r){ if(regen) toast("这张图分析不了，手动调滑杆试试"); return null; }
+  setAdjust(r.sat,r.bri,r.con);
+  els.autoInfo.textContent="自动优化：鲜艳度 "+fmtSigned(r.sat)+" · 明暗 "+fmtSigned(r.bri)+
+    " · 对比度 "+fmtSigned(r.con)+"（"+r.reasons.join("；")+"）。不满意可继续手动微调。";
+  if(regen){ generate(); toast("已按照片内容自动优化"); }
+  return r;
+}
+
+/* ================= 生成图纸数据 ================= */
+function generate(){
+  if(!state.img) return;
+  var s=samplePixels();
+  if(els.bgToggle.checked) removeBackground(s);
+  if(els.photoOptToggle.checked) photoOptimize(s);
+  var maxColors=parseInt(els.colorRange.value,10);
+  var dither=state.dither;
+
+  /* 1) 确定要用的颜色集合 */
+  var colorSet;
+  if(state.mode==="palette"){
+    var nearPal=makeNearest(PALETTE);
+    var counts={};
+    s.px.forEach(function(c){
+      if(!c) return;
+      var m=nearPal(c[0],c[1],c[2]);
+      counts[m.code]=(counts[m.code]||0)+1;
+    });
+    colorSet=pickPaletteColors(counts,maxColors);
+  }else{
+    colorSet=medianCut(s.px,maxColors);
+  }
+  if(!colorSet.length){
+    state.grid={w:s.w,h:s.h,cells:new Array(s.w*s.h).fill(null),legend:[],total:0};
+    renderAll(); return;
+  }
+
+  /* 2) 每格映射到颜色集合。抖动用蛇形扫描 + 强度缩放：
+     全强度抖动会让肤色满是噪点，柔和档（0.5）过渡顺又干净 */
+  var w=s.w,h=s.h;
+  var nearSet=makeNearest(colorSet);
+  var work=s.px.map(function(c){ return c?[c[0],c[1],c[2]]:null; });
+  var cells=new Array(w*h).fill(null);
+  for(var y=0;y<h;y++){
+    var dir=(y%2===0)?1:-1;
+    for(var xi=0;xi<w;xi++){
+      var x=dir>0?xi:(w-1-xi);
+      var idx=y*w+x, c=work[idx];
+      if(!c) continue;
+      var m=nearSet(c[0],c[1],c[2]);
+      cells[idx]=m;
+      if(dither>0){
+        var er=(c[0]-m.r)*dither, eg=(c[1]-m.g)*dither, eb=(c[2]-m.b)*dither;
+        /* 死区：颜色已经够接近就不扩散误差，平坦区域（天空、墙面、皮肤大面）不冒噪点 */
+        if(er*er+eg*eg+eb*eb<144){ er=0; eg=0; eb=0; }
+        diffuse(work,w,h,x+dir,y,er,eg,eb,7/16);
+        diffuse(work,w,h,x-dir,y+1,er,eg,eb,3/16);
+        diffuse(work,w,h,x,y+1,er,eg,eb,5/16);
+        diffuse(work,w,h,x+dir,y+1,er,eg,eb,1/16);
+      }
+    }
+  }
+
+  /* 3) 裁空白边 / 镜像 */
+  if(els.trimToggle.checked){
+    var minX=w,maxX=-1,minY=h,maxY=-1;
+    for(var i=0;i<w*h;i++) if(cells[i]){
+      var cx=i%w, cy=(i/w)|0;
+      if(cx<minX)minX=cx; if(cx>maxX)maxX=cx;
+      if(cy<minY)minY=cy; if(cy>maxY)maxY=cy;
+    }
+    if(maxX>=0 && (minX>0||minY>0||maxX<w-1||maxY<h-1)){
+      var nw=maxX-minX+1, nh=maxY-minY+1, nc=new Array(nw*nh).fill(null);
+      for(var yy=0;yy<nh;yy++) for(var xx=0;xx<nw;xx++)
+        nc[yy*nw+xx]=cells[(yy+minY)*w+(xx+minX)];
+      w=nw; h=nh; cells=nc;
+    }
+  }
+  if(els.mirrorToggle.checked){
+    var mc=new Array(w*h);
+    for(var my=0;my<h;my++) for(var mx=0;mx<w;mx++)
+      mc[my*w+mx]=cells[my*w+(w-1-mx)];
+    cells=mc;
+  }
+
+  /* 4) 统计图例（按数量排序，编号即格子里的数字） */
+  var map={}, total=0;
+  cells.forEach(function(c){
+    if(!c) return;
+    total++;
+    var key=c.code||c.hex;
+    if(!map[key]) map[key]={code:c.code,name:c.name,hex:c.hex,r:c.r,g:c.g,b:c.b,count:0};
+    map[key].count++;
+  });
+  var legend=Object.keys(map).map(function(k){ return map[k]; })
+    .sort(function(a,b){ return b.count-a.count; });
+  legend.forEach(function(l,i){ l.no=i+1; });
+  var noByKey={};
+  legend.forEach(function(l){ noByKey[l.code||l.hex]=l.no; });
+  cells=cells.map(function(c){
+    if(!c) return null;
+    return {code:c.code,name:c.name,hex:c.hex,r:c.r,g:c.g,b:c.b,no:noByKey[c.code||c.hex]};
+  });
+
+  state.grid={w:w,h:h,cells:cells,legend:legend,total:total};
+  if(state.highlight && !legend[state.highlight-1]) state.highlight=null;
+  renderAll();
+}
+function diffuse(work,w,h,x,y,er,eg,eb,f){
+  if(x<0||x>=w||y<0||y>=h) return;
+  var c=work[y*w+x]; if(!c) return;
+  c[0]=Math.max(-24,Math.min(279,c[0]+er*f));
+  c[1]=Math.max(-24,Math.min(279,c[1]+eg*f));
+  c[2]=Math.max(-24,Math.min(279,c[2]+eb*f));
+}
+
+/* ================= 渲染 ================= */
+var MARGIN=30; /* 坐标标尺边距（CSS 像素，导出时另算） */
+/* ---- 缩放模型：倍数 + 平移，只画预览框里看得见的格子 ----
+   以前是把整张图纸画进一张巨型画布再滚动：200×200 放大后画布几千万像素，
+   手机重绘几万格会卡住甚至超画布上限，看着就像「变很大、缩不回去」。
+   现在画布永远只有预览框大小，缩放倍数有上下限，按钮/双指/双击都走同一套。 */
+function fitCellFor(boxW){
+  var g=state.grid; if(!g) return 12;
+  var avail=Math.max(120,boxW-MARGIN-14);
+  /* 适宽允许小数格宽：260 宽大图也能整图看全 */
+  return avail/g.w;
+}
+function boxHeightFor(boxW,fc){
+  var g=state.grid; if(!g) return 300;
+  var fitH=MARGIN+g.h*fc+6;
+  /* 方形图在桌面上框宽约 800、78vh 只有约 700 会裁掉底部：上限至少容纳方形图 */
+  var cap=Math.max(300,Math.min(Math.max(window.innerHeight*0.78,boxW),window.innerHeight*0.96,1100));
+  return Math.max(140,Math.min(fitH,cap));
+}
+function currentBox(){
+  var boxW=els.canvasBox.clientWidth||600;
+  var fc=fitCellFor(boxW);
+  return {boxW:boxW,boxH:boxHeightFor(boxW,fc),fc:fc};
+}
+function patternSize(scale,fc){
+  var g=state.grid; if(!g) return {W:0,H:0};
+  return {W:MARGIN+g.w*fc*scale+6,H:MARGIN+g.h*fc*scale+6};
+}
+function minScaleFor(box,fc){
+  var g=state.grid; if(!g) return 1;
+  /* 最小缩到整图（高也）看全为止，不再更小 */
+  var s=(box.boxH-MARGIN-6)/Math.max(1,g.h*fc);
+  return Math.max(0.3,Math.min(1,s));
+}
+function maxScaleFor(fc){
+  /* 最大放大到每格约 28px（色号看得清就够），倍数封顶 14 */
+  return Math.max(1,Math.min(14,28/fc));
+}
+function clampScale(s,box,fc){
+  return Math.max(minScaleFor(box,fc),Math.min(maxScaleFor(fc),s));
+}
+function clampPan(box,fc){
+  var size=patternSize(state.zoomScale,fc);
+  state.panX=size.W<=box.boxW?(box.boxW-size.W)/2:Math.min(0,Math.max(box.boxW-size.W,state.panX));
+  state.panY=size.H<=box.boxH?(box.boxH-size.H)/2:Math.min(0,Math.max(box.boxH-size.H,state.panY));
+  return size;
+}
+var zoomAnim=null;
+function cancelZoomAnim(){
+  if(zoomAnim) cancelAnimationFrame(zoomAnim);
+  zoomAnim=null;
+}
+function animateZoomTo(scale,panX,panY){
+  cancelZoomAnim();
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    state.zoomScale=scale; state.panX=panX; state.panY=panY; renderCanvas(); return;
+  }
+  var s0=state.zoomScale,x0=state.panX,y0=state.panY,t0=performance.now(),dur=240;
+  function frame(t){
+    var k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
+    state.zoomScale=Math.exp(Math.log(s0)+(Math.log(scale)-Math.log(s0))*e);
+    state.panX=x0+(panX-x0)*e;
+    state.panY=y0+(panY-y0)*e;
+    renderCanvas();
+    zoomAnim=k<1?requestAnimationFrame(frame):null;
+  }
+  zoomAnim=requestAnimationFrame(frame);
+}
+/* 以预览框内某点为中心缩放到目标倍数：该点下的格子保持不动 */
+function zoomAt(scale,cx,cy,animate){
+  var box=currentBox();
+  scale=clampScale(scale,box,box.fc);
+  var ratio=scale/state.zoomScale;
+  var panX=cx-(cx-state.panX)*ratio;
+  var panY=cy-(cy-state.panY)*ratio;
+  if(animate) animateZoomTo(scale,panX,panY);
+  else{ state.zoomScale=scale; state.panX=panX; state.panY=panY; renderCanvas(); }
+}
+/* 适宽/重置的目标：整图完整可见。高图按宽度适配会超出框高，
+   这时缩到宽高都容纳的比例，而不是只适宽、底部被裁掉。 */
+function fitTarget(box){
+  var scale=Math.min(1,minScaleFor(box,box.fc));
+  var size=patternSize(scale,box.fc);
+  return {scale:scale,panX:(box.boxW-size.W)/2,panY:(box.boxH-size.H)/2};
+}
+function resetZoom(animate){
+  var box=currentBox();
+  var t=fitTarget(box);
+  if(animate){ state._fitPending=false; animateZoomTo(t.scale,t.panX,t.panY); }
+  else{
+    /* 换图时新图纸还没生成，先记下待适配，renderCanvas 按新图纸尺寸落位 */
+    cancelZoomAnim(); state._fitPending=true;
+    state.zoomScale=t.scale; state.panX=t.panX; state.panY=t.panY;
+  }
+}
+function isDark(){ return window.matchMedia("(prefers-color-scheme: dark)").matches; }
+
+function drawPattern(ctx,g,cell,margin,opts){
+  opts=opts||{};
+  var dark=opts.forExport?false:isDark();
+  var W=margin+g.w*cell+6, H=margin+g.h*cell+6;
+  if(!opts.transparent){
+    /* 拼豆预览用浅色底：成品实物就是这个亮度，深色底会从豆缝和孔洞里透出来把画面压暗 */
+    ctx.fillStyle=opts.beads?"#eef1ef":(dark?"#1a2220":"#ffffff");
+    ctx.fillRect(0,0,W,H);
+  }
+  /* 坐标数字：格子够大每 5 格标一次，大图每 10 格标一次 */
+  var coordStep=cell>=9?5:10;
+  ctx.fillStyle=(dark&&!opts.beads)?"#9db3a7":"#7a8a80";
+  ctx.font="600 "+(cell>=9?Math.max(9,Math.min(13,cell*0.62)):10)+"px 'Noto Sans SC',sans-serif";
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  for(var x=0;x<g.w;x++){
+    if(x%coordStep===0||x===g.w-1) ctx.fillText(String(x+1),margin+x*cell+cell/2,margin/2+1);
+  }
+  for(var y=0;y<g.h;y++){
+    if(y%coordStep===0||y===g.h-1) ctx.fillText(String(y+1),margin/2+1,margin+y*cell+cell/2);
+  }
+  /* 格子标注：色号需要格子够宽（>=19px），编号 >=12px */
+  var labelMode=opts.labelMode||"code";
+  var showCode=labelMode==="code"&&cell>=16;
+  var showNo=(labelMode==="no"&&cell>=12)||(labelMode==="code"&&!showCode&&cell>=12&&opts.fallbackNo);
+  if(showCode||showNo){
+    ctx.font="800 "+(showCode?Math.min(13,cell*0.40):Math.min(15,cell*0.52))+"px 'Noto Sans SC',sans-serif";
+  }
+  for(var yy=0;yy<g.h;yy++){
+    for(var xx=0;xx<g.w;xx++){
+      var c=g.cells[yy*g.w+xx];
+      var px=margin+xx*cell, py=margin+yy*cell;
+      if(!c){
+        if(cell>=7){
+          ctx.fillStyle=dark?"rgba(255,255,255,.05)":"rgba(0,0,0,.045)";
+          ctx.beginPath(); ctx.arc(px+cell/2,py+cell/2,Math.max(1,cell*0.09),0,7); ctx.fill();
+        }
+        continue;
+      }
+      var dim=opts.highlight && c.no!==opts.highlight;
+      if(dim) ctx.globalAlpha=0.13;
+      if(opts.beads){
+        if(cell<8){
+          /* 大图适宽：直接画色块，4 万个渐变圆会把手机拖卡 */
+          ctx.fillStyle=c.hex;
+          ctx.fillRect(px,py,cell+0.6,cell+0.6);
+        }else{
+          /* 豆子按色卡原色实心显示，只加一点高光，不加暗边阴影 */
+          var r=cell*0.485;
+          ctx.fillStyle=c.hex;
+          ctx.beginPath(); ctx.arc(px+cell/2,py+cell/2,r,0,7); ctx.fill();
+          if(cell>=13){
+            var grad=ctx.createRadialGradient(px+cell*0.36,py+cell*0.32,r*0.08,px+cell*0.36,py+cell*0.32,r*0.85);
+            grad.addColorStop(0,"rgba(255,255,255,.28)");
+            grad.addColorStop(1,"rgba(255,255,255,0)");
+            ctx.fillStyle=grad;
+            ctx.beginPath(); ctx.arc(px+cell/2,py+cell/2,r,0,7); ctx.fill();
+          }
+          ctx.fillStyle=opts.transparent?"#ffffff":"#eef1ef";
+          ctx.beginPath(); ctx.arc(px+cell/2,py+cell/2,Math.max(1,cell*0.13),0,7); ctx.fill();
+          ctx.strokeStyle="rgba(0,0,0,.10)"; ctx.lineWidth=1;
+          ctx.beginPath(); ctx.arc(px+cell/2,py+cell/2,Math.max(1,cell*0.13),0,7); ctx.stroke();
+        }
+      }else{
+        ctx.fillStyle=c.hex;
+        ctx.fillRect(px,py,cell+(cell<8?0.6:0),cell+(cell<8?0.6:0));
+        if(showCode||showNo){
+          ctx.fillStyle=textOn(c);
+          ctx.fillText(showCode?(c.code||String(c.no)):String(c.no),px+cell/2,py+cell/2+0.5);
+        }
+        if(opts.highlight && c.no===opts.highlight && cell>=6){
+          ctx.strokeStyle="#1f9d63"; ctx.lineWidth=Math.max(1.6,cell*0.09);
+          ctx.strokeRect(px+1,py+1,cell-2,cell-2);
+        }
+      }
+      if(dim) ctx.globalAlpha=1;
+    }
+  }
+  if(!opts.beads && cell>=4.5){
+    /* 网格线：细线每格，粗线每 10 格，29 格拼板边界绿色加粗 */
+    for(var gx=0;gx<=g.w;gx++){
+      var major=gx%10===0, board=gx%29===0;
+      if(cell<7&&!major&&!board) continue;
+      ctx.strokeStyle=board?"rgba(31,157,99,.8)":major?(dark?"rgba(255,255,255,.42)":"rgba(0,0,0,.42)"):(dark?"rgba(255,255,255,.14)":"rgba(0,0,0,.14)");
+      ctx.lineWidth=board?2:major?1.5:1;
+      ctx.beginPath(); ctx.moveTo(margin+gx*cell+0.5,margin); ctx.lineTo(margin+gx*cell+0.5,margin+g.h*cell); ctx.stroke();
+    }
+    for(var gy=0;gy<=g.h;gy++){
+      var majorY=gy%10===0, boardY=gy%29===0;
+      if(cell<7&&!majorY&&!boardY) continue;
+      ctx.strokeStyle=boardY?"rgba(31,157,99,.8)":majorY?(dark?"rgba(255,255,255,.42)":"rgba(0,0,0,.42)"):(dark?"rgba(255,255,255,.14)":"rgba(0,0,0,.14)");
+      ctx.lineWidth=boardY?2:majorY?1.5:1;
+      ctx.beginPath(); ctx.moveTo(margin,margin+gy*cell+0.5); ctx.lineTo(margin+g.w*cell,margin+gy*cell+0.5); ctx.stroke();
+    }
+  }
+  return {W:W,H:H};
+}
+function shade(c,amt){
+  return rgbHex(c.r+amt,c.g+amt,c.b+amt);
+}
+function textOn(c){
+  var lum=0.299*c.r+0.587*c.g+0.114*c.b;
+  return lum>150?"rgba(20,30,25,.78)":"rgba(255,255,255,.92)";
+}
+
+function renderCanvas(){
+  var g=state.grid; if(!g) return;
+  var box=currentBox();
+  if(Math.abs(els.canvasBox.clientHeight-box.boxH)>1)
+    els.canvasBox.style.height=box.boxH+"px";
+  if(state._fitPending){
+    state._fitPending=false;
+    var ft=fitTarget(box);
+    state.zoomScale=ft.scale; state.panX=ft.panX; state.panY=ft.panY;
+  }
+  state.zoomScale=clampScale(state.zoomScale,box,box.fc);
+  var size=clampPan(box,box.fc);
+  var cell=box.fc*state.zoomScale;
+  var beads=state.view==="beads";
+  var dark=isDark();
+  /* 画布永远只有预览框大小，只画看得见的格子，放大多少都不卡 */
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  var pw=Math.round(box.boxW*dpr), ph=Math.round(box.boxH*dpr);
+  if(els.cv.width!==pw) els.cv.width=pw;
+  if(els.cv.height!==ph) els.cv.height=ph;
+  els.cv.style.width=box.boxW+"px"; els.cv.style.height=box.boxH+"px";
+  var ctx=els.cv.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  /* 拼豆预览用浅色底：成品实物就是这个亮度，深色底会从豆缝和孔洞里透出来把画面压暗 */
+  ctx.fillStyle=beads?"#eef1ef":(dark?"#1a2220":"#ffffff");
+  ctx.fillRect(0,0,box.boxW,box.boxH);
+  var ox=state.panX+MARGIN, oy=state.panY+MARGIN;
+  /* 图纸边界（整图小于预览框时能看清范围） */
+  ctx.strokeStyle=dark?"rgba(255,255,255,.16)":"rgba(0,0,0,.14)";
+  ctx.lineWidth=1;
+  ctx.strokeRect(state.panX+0.5,state.panY+0.5,size.W-1,size.H-1);
+  var x0=Math.max(0,Math.floor((0-ox)/cell)), x1=Math.min(g.w-1,Math.ceil((box.boxW-ox)/cell));
+  var y0=Math.max(0,Math.floor((0-oy)/cell)), y1=Math.min(g.h-1,Math.ceil((box.boxH-oy)/cell));
+  /* 坐标数字（边距里；平移把边距推出去后改画吸附在边缘的标尺，见下方） */
+  var coordStep=cell>=9?5:cell>=2.2?10:20;
+  ctx.fillStyle=(dark&&!beads)?"#9db3a7":"#7a8a80";
+  ctx.font="600 "+(cell>=9?Math.max(9,Math.min(13,cell*0.62)):10)+"px 'Noto Sans SC',sans-serif";
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  if(state.panY>-MARGIN+16){
+    for(var cx=x0;cx<=x1;cx++)
+      if(cx%coordStep===0||cx===g.w-1) ctx.fillText(String(cx+1),ox+cx*cell+cell/2,state.panY+MARGIN/2+1);
+  }
+  if(state.panX>-MARGIN+16){
+    for(var cy=y0;cy<=y1;cy++)
+      if(cy%coordStep===0||cy===g.h-1) ctx.fillText(String(cy+1),state.panX+MARGIN/2+1,oy+cy*cell+cell/2);
+  }
+  /* 格子标注：色号需要格子够宽（>=16px），编号 >=12px */
+  var showCode=state.labelMode==="code"&&cell>=16;
+  var showNo=(state.labelMode==="no"&&cell>=12)||(state.labelMode==="code"&&!showCode&&cell>=12);
+  if(showCode||showNo)
+    ctx.font="800 "+(showCode?Math.min(13,cell*0.40):Math.min(15,cell*0.52))+"px 'Noto Sans SC',sans-serif";
+  for(var yy=y0;yy<=y1;yy++){
+    for(var xx=x0;xx<=x1;xx++){
+      var c=g.cells[yy*g.w+xx];
+      var px=ox+xx*cell, py=oy+yy*cell;
+      if(!c){
+        if(cell>=7){
+          ctx.fillStyle=dark?"rgba(255,255,255,.05)":"rgba(0,0,0,.045)";
+          ctx.beginPath(); ctx.arc(px+cell/2,py+cell/2,Math.max(1,cell*0.09),0,7); ctx.fill();
+        }
+        continue;
+      }
+      var dim=state.highlight && c.no!==state.highlight;
+      if(dim) ctx.globalAlpha=0.13;
+      if(beads){
+        if(cell<8){
+          ctx.fillStyle=c.hex;
+          ctx.fillRect(px,py,cell+0.6,cell+0.6);
+        }else{
+          /* 豆子按色卡原色实心显示，只加一点高光，不加暗边阴影 */
+          var r=cell*0.485;
+          ctx.fillStyle=c.hex;
+          ctx.beginPath(); ctx.arc(px+cell/2,py+cell/2,r,0,7); ctx.fill();
+          if(cell>=13){
+            var grad=ctx.createRadialGradient(px+cell*0.36,py+cell*0.32,r*0.08,px+cell*0.36,py+cell*0.32,r*0.85);
+            grad.addColorStop(0,"rgba(255,255,255,.28)");
+            grad.addColorStop(1,"rgba(255,255,255,0)");
+            ctx.fillStyle=grad;
+            ctx.beginPath(); ctx.arc(px+cell/2,py+cell/2,r,0,7); ctx.fill();
+          }
+          ctx.fillStyle="#eef1ef";
+          ctx.beginPath(); ctx.arc(px+cell/2,py+cell/2,Math.max(1,cell*0.13),0,7); ctx.fill();
+          ctx.strokeStyle="rgba(0,0,0,.10)"; ctx.lineWidth=1;
+          ctx.beginPath(); ctx.arc(px+cell/2,py+cell/2,Math.max(1,cell*0.13),0,7); ctx.stroke();
+        }
+      }else{
+        ctx.fillStyle=c.hex;
+        ctx.fillRect(px,py,cell+(cell<8?0.6:0),cell+(cell<8?0.6:0));
+        if(showCode||showNo){
+          ctx.fillStyle=textOn(c);
+          ctx.fillText(showCode?(c.code||String(c.no)):String(c.no),px+cell/2,py+cell/2+0.5);
+        }
+        if(state.highlight && c.no===state.highlight && cell>=6){
+          ctx.strokeStyle="#1f9d63"; ctx.lineWidth=Math.max(1.6,cell*0.09);
+          ctx.strokeRect(px+1,py+1,cell-2,cell-2);
+        }
+      }
+      if(dim) ctx.globalAlpha=1;
+    }
+  }
+  if(!beads && cell>=4.5){
+    /* 网格线：细线每格，粗线每 10 格，29 格拼板边界绿色加粗（只画可见范围） */
+    for(var gx=x0;gx<=x1+1;gx++){
+      if(gx>g.w) break;
+      var major=gx%10===0, board=gx%29===0;
+      if(cell<7&&!major&&!board) continue;
+      ctx.strokeStyle=board?"rgba(31,157,99,.8)":major?(dark?"rgba(255,255,255,.42)":"rgba(0,0,0,.42)"):(dark?"rgba(255,255,255,.14)":"rgba(0,0,0,.14)");
+      ctx.lineWidth=board?2:major?1.5:1;
+      ctx.beginPath(); ctx.moveTo(ox+gx*cell+0.5,oy); ctx.lineTo(ox+gx*cell+0.5,oy+g.h*cell); ctx.stroke();
+    }
+    for(var gy=y0;gy<=y1+1;gy++){
+      if(gy>g.h) break;
+      var majorY=gy%10===0, boardY=gy%29===0;
+      if(cell<7&&!majorY&&!boardY) continue;
+      ctx.strokeStyle=boardY?"rgba(31,157,99,.8)":majorY?(dark?"rgba(255,255,255,.42)":"rgba(0,0,0,.42)"):(dark?"rgba(255,255,255,.14)":"rgba(0,0,0,.14)");
+      ctx.lineWidth=boardY?2:majorY?1.5:1;
+      ctx.beginPath(); ctx.moveTo(ox,oy+gy*cell+0.5); ctx.lineTo(ox+g.w*cell,oy+gy*cell+0.5); ctx.stroke();
+    }
+  }
+  /* 放大平移后坐标边距被推出画面：在边缘吸附一条标尺，行列号始终看得见 */
+  var stripBg=beads?"rgba(238,241,239,.92)":(dark?"rgba(26,34,32,.92)":"rgba(255,255,255,.92)");
+  var step2=cell>=26?1:cell>=13?2:cell>=6?5:10;
+  ctx.font="600 10.5px 'Noto Sans SC',sans-serif";
+  ctx.fillStyle=(dark&&!beads)?"#9db3a7":"#7a8a80";
+  if(state.panY<=-MARGIN+16){
+    ctx.fillStyle=stripBg; ctx.fillRect(0,0,box.boxW,20);
+    ctx.fillStyle=(dark&&!beads)?"#9db3a7":"#7a8a80";
+    for(var sx=x0;sx<=x1;sx++)
+      if(sx%step2===0) ctx.fillText(String(sx+1),ox+sx*cell+cell/2,10.5);
+  }
+  if(state.panX<=-MARGIN+16){
+    ctx.fillStyle=stripBg; ctx.fillRect(0,0,26,box.boxH);
+    ctx.fillStyle=(dark&&!beads)?"#9db3a7":"#7a8a80";
+    for(var sy=y0;sy<=y1;sy++)
+      if(sy%step2===0) ctx.fillText(String(sy+1),13,oy+sy*cell+cell/2);
+  }
+  els.zoomLab.textContent=Math.round(state.zoomScale*100)+"%";
+  els.zoomIn.disabled=state.zoomScale>=maxScaleFor(box.fc)-0.001;
+  els.zoomOut.disabled=state.zoomScale<=minScaleFor(box,box.fc)+0.001;
+  var pannable=size.W>box.boxW+2||size.H>box.boxH+2;
+  els.canvasBox.classList.toggle("pannable",pannable);
+  /* 放大/图比框大时单指拖动平移图纸；适宽且整图可见时让页面正常滚动 */
+  els.canvasBox.style.touchAction=pannable?"none":"pan-y";
+}
+function renderStats(){
+  var g=state.grid; if(!g) return;
+  var beadMm=parseFloat(els.beadSel.value);
+  els.stSize.textContent=g.w+" × "+g.h;
+  els.stTotal.textContent=g.total.toLocaleString();
+  els.stColors.textContent=g.legend.length;
+  var bx=Math.ceil(g.w/29), by=Math.ceil(g.h/29);
+  els.stBoard.textContent=(bx*by)+" 块";
+  els.stBoardLab.textContent="拼板 "+bx+"×"+by+" · 成品约 "+(g.w*beadMm/10).toFixed(1)+"×"+(g.h*beadMm/10).toFixed(1)+"cm";
+}
+function renderLegend(){
+  var g=state.grid; if(!g) return;
+  els.legendTitle.textContent=(state.mode==="palette"?"颜色清单：MARD":"颜色清单：原图取色")+
+    " · 共 "+g.total.toLocaleString()+" 豆";
+  els.legendGrid.innerHTML="";
+  g.legend.forEach(function(l){
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="sw"+(state.highlight===l.no?" on":"");
+    btn.title="编号 "+l.no+(l.code?" · "+l.code+" "+l.name:"")+" "+l.hex+" · "+l.count+" 颗";
+    var pct=g.total?Math.round(l.count/g.total*1000)/10:0;
+    btn.innerHTML=
+      '<span class="tile" style="background:'+l.hex+';color:'+textOn(l)+'">'+
+      '<b>'+(l.code||l.no)+'</b><span>'+(l.name||l.hex)+'</span></span>'+
+      '<span class="cnt">× <b>'+l.count.toLocaleString()+'</b> · '+pct+'%</span>';
+    btn.addEventListener("click",function(){
+      state.highlight=(state.highlight===l.no)?null:l.no;
+      renderCanvas(); renderLegend();
+      if(state.highlight){
+        els.cellInfo.innerHTML="已高亮 <b>"+(l.code?l.code+" "+l.name:"编号 "+l.no)+"</b>，共 "+l.count.toLocaleString()+" 颗。照着亮起来的格子拼这一色，再点一次取消。";
+      }else{
+        els.cellInfo.textContent="双指捏合或点 +/− 缩放，拖动平移，点「适宽」一键恢复；点任意一格看行列和色号，点下方色块高亮单色。";
+      }
+    });
+    els.legendGrid.appendChild(btn);
+  });
+  els.clearHi.hidden=!state.highlight;
+}
+function renderAll(){ renderStats(); renderCanvas(); renderLegend(); renderSizePresets(); }
+
+/* ---- 预览手势：单指拖动平移 / 双指捏合缩放 / 点选格子 / 双击切换 ----
+   全部走 zoomAt/resetZoom，和按钮同一套倍数上下限，任何方式放大都能原路缩回。 */
+function selectCellAt(px,py){
+  var g=state.grid; if(!g) return;
+  var box=currentBox();
+  var cell=box.fc*state.zoomScale;
+  var x=Math.floor((px-state.panX-MARGIN)/cell);
+  var y=Math.floor((py-state.panY-MARGIN)/cell);
+  if(x<0||y<0||x>=g.w||y>=g.h) return;
+  var c=g.cells[y*g.w+x];
+  if(!c){
+    els.cellInfo.innerHTML="第 <b>"+(x+1)+"</b> 列 · 第 <b>"+(y+1)+"</b> 行：空格，不用放豆子。";
+  }else{
+    var leg=g.legend[c.no-1];
+    els.cellInfo.innerHTML="第 <b>"+(x+1)+"</b> 列 · 第 <b>"+(y+1)+"</b> 行：<b>"+
+      (c.code?c.code+" "+c.name:"编号 "+c.no)+"</b> "+c.hex+"，这种颜色一共 "+(leg?leg.count.toLocaleString():0)+" 颗。";
+  }
+}
+var pointers=new Map(), pinch=null, drag=null, lastTap={t:0,x:-99,y:-99};
+function boxPoint(e){
+  var rect=els.canvasBox.getBoundingClientRect();
+  return {x:e.clientX-rect.left,y:e.clientY-rect.top};
+}
+els.canvasBox.addEventListener("pointerdown",function(e){
+  if(e.pointerType==="mouse"&&e.button!==0) return;
+  cancelZoomAnim();
+  var p=boxPoint(e);
+  pointers.set(e.pointerId,p);
+  try{ els.canvasBox.setPointerCapture(e.pointerId); }catch(err){}
+  if(pointers.size===2){
+    var pts=Array.from(pointers.values());
+    pinch={
+      dist:Math.max(10,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)),
+      midX:(pts[0].x+pts[1].x)/2, midY:(pts[0].y+pts[1].y)/2,
+      scale:state.zoomScale, panX:state.panX, panY:state.panY
+    };
+    drag=null;
+  }else if(pointers.size===1){
+    drag={id:e.pointerId,x:p.x,y:p.y,panX:state.panX,panY:state.panY,moved:false,t:Date.now()};
+  }
+});
+els.canvasBox.addEventListener("pointermove",function(e){
+  if(!pointers.has(e.pointerId)) return;
+  var p=boxPoint(e);
+  pointers.set(e.pointerId,p);
+  if(pinch&&pointers.size>=2){
+    var pts=Array.from(pointers.values());
+    var dist=Math.max(10,Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y));
+    var midX=(pts[0].x+pts[1].x)/2, midY=(pts[0].y+pts[1].y)/2;
+    var box=currentBox();
+    var scale=clampScale(pinch.scale*dist/pinch.dist,box,box.fc);
+    var ratio=scale/pinch.scale;
+    state.zoomScale=scale;
+    state.panX=midX-(pinch.midX-pinch.panX)*ratio;
+    state.panY=midY-(pinch.midY-pinch.panY)*ratio;
+    renderCanvas();
+  }else if(drag&&drag.id===e.pointerId){
+    var dx=p.x-drag.x, dy=p.y-drag.y;
+    if(!drag.moved&&Math.hypot(dx,dy)>7){
+      drag.moved=true;
+      els.canvasBox.classList.add("dragging");
+    }
+    if(drag.moved){
+      state.panX=drag.panX+dx;
+      state.panY=drag.panY+dy;
+      renderCanvas();
+    }
+  }
+});
+function endPointer(e,cancelled){
+  var wasDrag=drag&&drag.id===e.pointerId?drag:null;
+  pointers.delete(e.pointerId);
+  if(pointers.size<2) pinch=null;
+  if(wasDrag){
+    drag=null;
+    els.canvasBox.classList.remove("dragging");
+    if(!cancelled&&!wasDrag.moved&&Date.now()-wasDrag.t<600){
+      var p=boxPoint(e);
+      var now=Date.now();
+      if(now-lastTap.t<340&&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<44){
+        lastTap={t:0,x:-99,y:-99};
+        if(state.zoomScale>fitTarget(currentBox()).scale*1.05) resetZoom(true);
+        else zoomAt(2.6,p.x,p.y,true);
+      }else{
+        lastTap={t:now,x:p.x,y:p.y};
+        selectCellAt(p.x,p.y);
+      }
+    }
+  }else if(pointers.size===1&&!pinch){
+    /* 双指松开一指：剩下的手指接着拖，不跳位 */
+    var rest=Array.from(pointers.entries())[0];
+    drag={id:rest[0],x:rest[1].x,y:rest[1].y,panX:state.panX,panY:state.panY,moved:true,t:Date.now()};
+  }
+}
+els.canvasBox.addEventListener("pointerup",function(e){ endPointer(e,false); });
+els.canvasBox.addEventListener("pointercancel",function(e){ endPointer(e,true); });
+/* 触控板捏合 / Ctrl+滚轮缩放（普通滚轮不拦截，页面照常滚动） */
+els.canvasBox.addEventListener("wheel",function(e){
+  if(!e.ctrlKey&&!e.metaKey) return;
+  e.preventDefault();
+  cancelZoomAnim();
+  var p=boxPoint(e);
+  zoomAt(state.zoomScale*Math.exp(-e.deltaY*0.0016),p.x,p.y,false);
+},{passive:false});
+
+/* ================= 控件事件 ================= */
+var regenTimer=null;
+function scheduleGenerate(){
+  clearTimeout(regenTimer);
+  regenTimer=setTimeout(generate,110);
+}
+function bindRange(el,labelEl,fmt,after){
+  el.addEventListener("input",function(){
+    if(labelEl) labelEl.textContent=fmt(el.value);
+    if(after) after();
+    scheduleGenerate();
+  });
+}
+bindRange(els.widthRange,els.widthVal,function(v){return v;},function(){ state.sizeTouched=true; syncWidthPresets(); });
+bindRange(els.colorRange,els.colorVal,function(v){return v;});
+function markManual(){
+  els.autoInfo.textContent="已手动微调。点上方「自动优化」可按这张照片重新分析。";
+}
+bindRange(els.satRange,els.satVal,function(v){return (v>0?"+":"")+v;},markManual);
+bindRange(els.briRange,els.briVal,function(v){return (v>0?"+":"")+v;},markManual);
+bindRange(els.conRange,els.conVal,function(v){return (v>0?"+":"")+v;},markManual);
+els.autoBtn.addEventListener("click",function(){ applyAutoOptimize(true); });
+bindRange(els.bgTolRange,els.bgTolVal,function(v){
+  return v<26?"弱":v<52?"中":"强";
+});
+function currentAspect(){
+  var ratio=parseFloat(els.ratioSel.value);
+  if(ratio>0) return ratio;
+  if(!state.img) return 1;
+  var sw=state.img.naturalWidth||state.img.width, sh=state.img.naturalHeight||state.img.height;
+  return sw/sh;
+}
+function fmtBeans(n){
+  return n>=10000?("约 "+(Math.round(n/1000)/10)+" 万豆"):("约 "+n.toLocaleString()+" 豆");
+}
+function renderSizePresets(){
+  var aspect=currentAspect(), beadMm=parseFloat(els.beadSel.value);
+  els.widthPresets.querySelectorAll(".sizepreset").forEach(function(btn){
+    var w=parseInt(btn.dataset.w,10), h=Math.max(1,Math.round(w/aspect));
+    var meta=btn.querySelector("[data-meta]");
+    if(meta) meta.textContent="成品约 "+(w*beadMm/10).toFixed(1)+"×"+(h*beadMm/10).toFixed(1)+"cm · "+fmtBeans(w*h);
+  });
+  syncWidthPresets();
+}
+function syncWidthPresets(){
+  var v=els.widthRange.value;
+  els.widthPresets.querySelectorAll(".sizepreset").forEach(function(ch){
+    ch.classList.toggle("on",ch.dataset.w===v);
+  });
+}
+els.widthPresets.addEventListener("click",function(e){
+  var btn=e.target.closest("[data-w]"); if(!btn) return;
+  state.sizeTouched=true;
+  els.widthRange.value=btn.dataset.w;
+  els.widthVal.textContent=btn.dataset.w;
+  els.sizeHint.textContent="已选宽 "+btn.dataset.w+" 颗。拖下方滑杆还能微调，之后上传新图也会保留这个尺寸。";
+  syncWidthPresets(); generate();
+});
+/* 智能默认尺寸：看颜色丰富度和平坦区域比例，区分卡通图与真人照片 */
+function detectImageType(){
+  var img=state.img; if(!img) return {type:"cartoon",width:58,label:"卡通图"};
+  var sw=img.naturalWidth||img.width, sh=img.naturalHeight||img.height;
+  var scale=Math.min(1,120/Math.max(sw,sh));
+  var w=Math.max(2,Math.round(sw*scale)), h=Math.max(2,Math.round(sh*scale));
+  var c=document.createElement("canvas"); c.width=w; c.height=h;
+  var x=c.getContext("2d",{willReadFrequently:true});
+  x.drawImage(img,0,0,w,h);
+  var data;
+  try{ data=x.getImageData(0,0,w,h).data; }catch(e){ return {type:"photo",width:116,label:"照片"}; }
+  var colors={}, distinct=0, flat=0, exactFlat=0, pairs=0, skin=0, total=0;
+  for(var yy=0;yy<h;yy++){
+    for(var xx=0;xx<w;xx++){
+      var i=(yy*w+xx)*4;
+      if(data[i+3]<128) continue;
+      total++;
+      var key=((data[i]>>4)<<8)|((data[i+1]>>4)<<4)|(data[i+2]>>4);
+      if(!colors[key]){ colors[key]=1; distinct++; }
+      var r=data[i],g=data[i+1],b=data[i+2];
+      var cb=128-0.168736*r-0.331264*g+0.5*b;
+      var cr=128+0.5*r-0.418688*g-0.081312*b;
+      if(r>60&&r>g&&g>=b&&cb>72&&cb<132&&cr>128&&cr<178) skin++;
+      if(xx+1<w&&data[i+7]>=128){
+        pairs++;
+        var d=Math.abs(r-data[i+4])+Math.abs(g-data[i+5])+Math.abs(b-data[i+6]);
+        if(d<18) flat++;
+        if(d<4) exactFlat++; /* 卡通平涂相邻像素几乎完全同色，照片渐变则不然 */
+      }
+    }
+  }
+  var flatRatio=pairs?flat/pairs:0, exactRatio=pairs?exactFlat/pairs:0, skinRatio=total?skin/total:0;
+  if(skinRatio>0.07&&exactRatio<0.62) return {type:"photo",width:116,label:"真人照片"};
+  if(exactRatio>0.60&&distinct<700) return {type:"cartoon",width:58,label:"卡通图"};
+  if(distinct>900||flatRatio<0.55) return {type:"photo",width:116,label:"照片"};
+  return {type:"mixed",width:87,label:"图片"};
+}
+function applySmartSize(){
+  var d=detectImageType();
+  els.widthRange.value=d.width;
+  els.widthVal.textContent=d.width;
+  els.sizeHint.textContent="智能默认：识别为"+d.label+"，已选宽 "+d.width+" 颗"+
+    (d.type==="photo"?"（想要闲鱼定制那种细腻，点上方「超大照片 200」或一键 4 万豆）":"")+
+    "。点预设或拖滑杆可改，选过后不再自动改。";
+  syncWidthPresets();
+}
+els.ratioSel.addEventListener("change",generate);
+els.beadSel.addEventListener("change",function(){ renderStats(); renderSizePresets(); });
+els.bgToggle.addEventListener("change",function(){
+  els.bgTolRow.hidden=!els.bgToggle.checked; generate();
+});
+els.photoOptToggle.addEventListener("change",generate);
+function syncSeg(segEl,attr,val){
+  segEl.querySelectorAll("button").forEach(function(b){
+    b.classList.toggle("on",b.dataset[attr]===String(val));
+  });
+}
+els.ditherSeg.addEventListener("click",function(e){
+  var btn=e.target.closest("[data-dither]"); if(!btn) return;
+  state.dither=parseFloat(btn.dataset.dither);
+  syncSeg(els.ditherSeg,"dither",btn.dataset.dither);
+  generate();
+});
+els.labelSeg.addEventListener("click",function(e){
+  var btn=e.target.closest("[data-label]"); if(!btn) return;
+  state.labelMode=btn.dataset.label;
+  syncSeg(els.labelSeg,"label",btn.dataset.label);
+  renderCanvas();
+});
+els.trimToggle.addEventListener("change",generate);
+els.mirrorToggle.addEventListener("change",generate);
+els.modeSeg.addEventListener("click",function(e){
+  var btn=e.target.closest("[data-mode]"); if(!btn) return;
+  state.mode=btn.dataset.mode;
+  els.modeSeg.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on",b===btn); });
+  els.modeHint.textContent=state.mode==="palette"
+    ?"把图片颜色匹配到 164 色 MARD 体系色卡（肤色、发色做了加密梯度），清单带色号和数量，照着买豆、拼豆都方便。"
+    :"直接从原图提取颜色，颜色更接近原图，但没有对应色号，买豆时要自己对色。";
+  generate();
+});
+els.viewSeg.addEventListener("click",function(e){
+  var btn=e.target.closest("[data-view]"); if(!btn) return;
+  state.view=btn.dataset.view;
+  els.viewSeg.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on",b===btn); });
+  renderCanvas();
+});
+/* 真人照片大图一键预设：总豆数凑到约 4 万 + 照片向参数 */
+els.photoPreset.addEventListener("click",function(){
+  if(!state.img){ toast("先上传一张照片"); return; }
+  var sw=state.img.naturalWidth||state.img.width, sh=state.img.naturalHeight||state.img.height;
+  var ratio=parseFloat(els.ratioSel.value);
+  var aspect=ratio>0?ratio:sw/sh;
+  var w=Math.round(Math.sqrt(40000*aspect));
+  w=Math.max(140,Math.min(260,w));
+  state.sizeTouched=true;
+  els.widthRange.value=w; els.widthVal.textContent=w; syncWidthPresets();
+  els.colorRange.value=72; els.colorVal.textContent="72";
+  state.dither=0.5; syncSeg(els.ditherSeg,"dither","0.5");
+  els.photoOptToggle.checked=true;
+  els.beadSel.value="2.6";
+  state.labelMode="code"; syncSeg(els.labelSeg,"label","code");
+  state.view="pattern"; syncSeg(els.viewSeg,"view","pattern");
+  resetZoom(false);
+  if(els.autoToggle && els.autoToggle.checked) applyAutoOptimize(false);
+  generate();
+  toast("已切到真人照片大图：宽 "+w+" 颗，约 4 万豆");
+  els.canvasBox.scrollIntoView({behavior:"smooth",block:"center"});
+});
+/* 缩放按钮：每步 ×1.35 / ÷1.35，平滑动画、严格可逆，到上下限自动禁用 */
+var ZOOM_STEP=1.35;
+els.zoomIn.addEventListener("click",function(){
+  var box=currentBox();
+  zoomAt(state.zoomScale*ZOOM_STEP,box.boxW/2,box.boxH/2,true);
+});
+els.zoomOut.addEventListener("click",function(){
+  var box=currentBox();
+  var target=state.zoomScale/ZOOM_STEP;
+  if(state.zoomScale>1&&target<1.08) target=1; /* 缩回适宽时精确落到 100% */
+  zoomAt(target,box.boxW/2,box.boxH/2,true);
+});
+els.zoomFit.addEventListener("click",function(){ resetZoom(true); });
+els.zoomCode.addEventListener("click",function(){
+  state.view="pattern"; syncSeg(els.viewSeg,"view","pattern");
+  if(state.labelMode==="none"){ state.labelMode="code"; syncSeg(els.labelSeg,"label","code"); }
+  var box=currentBox();
+  /* 放大到每格约 20px，色号看得清；适宽时格子已够大就不跳变 */
+  zoomAt(20/box.fc,box.boxW/2,box.boxH/2,true);
+});
+els.clearHi.addEventListener("click",function(){
+  state.highlight=null; renderCanvas(); renderLegend();
+});
+var resizeTimer=null;
+window.addEventListener("resize",function(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(renderCanvas,150);
+});
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",renderCanvas);
+
+/* ================= 导出 ================= */
+function downloadCanvas(canvas,filename){
+  canvas.toBlob(function(blob){
+    if(!blob){ toast("生成图片失败，换个浏览器试试"); return; }
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+    toast("已下载 "+filename);
+  },"image/png");
+}
+els.dlPattern.addEventListener("click",function(){
+  var g=state.grid; if(!g||!g.total){ toast("先上传一张图片"); return; }
+  /* 格子尽量大到色号看得清，同时控制总像素别让手机生成失败 */
+  var isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  var areaCap=isIOS?15000000:32000000;
+  var cell=Math.min(32,Math.floor(Math.sqrt(areaCap*0.9/(g.w*g.h))));
+  cell=Math.max(17,cell);
+  var margin=44;
+  var gridW=margin+g.w*cell+10, gridH=margin+g.h*cell+10;
+  var headH=108;
+  /* 颜色清单色块排版（和闲鱼定制图纸一样：色块带色号，下方 × 数量） */
+  var itemW=122,itemH=92;
+  var cols=Math.max(1,Math.floor((gridW-32)/itemW));
+  var rows=Math.ceil(g.legend.length/cols);
+  var legendH=66+rows*itemH+26;
+  var W=Math.max(gridW,cols*itemW+40);
+  var H=headH+gridH+legendH;
+  var c=document.createElement("canvas"); c.width=W; c.height=H;
+  var x=c.getContext("2d");
+  x.fillStyle="#ffffff"; x.fillRect(0,0,W,H);
+  x.fillStyle="#1c2b24"; x.textAlign="left"; x.textBaseline="alphabetic";
+  x.font="900 36px 'Noto Sans SC',sans-serif";
+  x.fillText("拼豆图纸",26,50);
+  x.font="400 21px 'Noto Sans SC',sans-serif"; x.fillStyle="#5a6d62";
+  var beadMm=parseFloat(els.beadSel.value);
+  x.fillText(g.w+" × "+g.h+" 颗 · 共 "+g.total.toLocaleString()+" 颗豆 · "+g.legend.length+" 种颜色 · 拼板 "+
+    Math.ceil(g.w/29)+"×"+Math.ceil(g.h/29)+" 块 · 成品约 "+
+    (g.w*beadMm/10).toFixed(1)+"×"+(g.h*beadMm/10).toFixed(1)+"cm",26,88);
+  var off=document.createElement("canvas");
+  off.width=gridW; off.height=gridH;
+  drawPattern(off.getContext("2d"),g,cell,margin,{forExport:true,labelMode:state.labelMode==="none"?"code":state.labelMode});
+  x.drawImage(off,0,headH);
+  var ly=headH+gridH+44;
+  x.fillStyle="#1c2b24"; x.font="900 26px 'Noto Sans SC',sans-serif";
+  x.fillText((state.mode==="palette"?"颜色清单：MARD":"颜色清单")+" · 共 "+g.total.toLocaleString()+" 豆",26,ly);
+  g.legend.forEach(function(l,i){
+    var ix=26+(i%cols)*itemW, iy=ly+18+Math.floor(i/cols)*itemH;
+    x.fillStyle=l.hex;
+    x.beginPath();
+    if(x.roundRect) x.roundRect(ix,iy,106,54,8); else x.rect(ix,iy,106,54);
+    x.fill();
+    x.strokeStyle="rgba(0,0,0,.22)"; x.lineWidth=1; x.stroke();
+    x.fillStyle=textOn(l); x.textAlign="center";
+    x.font="900 24px 'Noto Sans SC',sans-serif";
+    x.fillText(l.code||String(l.no),ix+53,iy+30);
+    x.font="400 14px 'Noto Sans SC',sans-serif";
+    x.fillText(l.name||l.hex,ix+53,iy+49);
+    x.fillStyle="#3d4f45"; x.font="600 18px 'Noto Sans SC',sans-serif";
+    x.fillText("× "+l.count.toLocaleString(),ix+53,iy+78);
+    x.textAlign="left";
+  });
+  downloadCanvas(c,"拼豆图纸-"+g.w+"x"+g.h+".png");
+});
+els.dlPreview.addEventListener("click",function(){
+  var g=state.grid; if(!g||!g.total){ toast("先上传一张图片"); return; }
+  var cell=Math.max(6,Math.min(26,Math.floor(Math.sqrt(14000000/(g.w*g.h)))));
+  var margin=8;
+  var c=document.createElement("canvas");
+  c.width=margin*2+g.w*cell; c.height=margin*2+g.h*cell;
+  drawPattern(c.getContext("2d"),g,cell,margin,{forExport:true,beads:true,transparent:true});
+  downloadCanvas(c,"拼豆成品预览-"+g.w+"x"+g.h+".png");
+});
+els.copyList.addEventListener("click",function(){
+  var g=state.grid; if(!g||!g.total){ toast("先上传一张图片"); return; }
+  var lines=[(state.mode==="palette"?"颜色清单：MARD":"颜色清单")+" · 共 "+g.total.toLocaleString()+" 豆（"+g.w+"×"+g.h+"）"];
+  g.legend.forEach(function(l){
+    lines.push((l.code||("编号"+l.no))+" "+(l.name||"")+" "+l.hex+" × "+l.count);
+  });
+  var text=lines.join("\n");
+  function done(){ toast("颜色清单已复制"); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){ fallbackCopy(text); done(); });
+  }else{ fallbackCopy(text); done(); }
+});
+function fallbackCopy(text){
+  var ta=document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  ta.remove();
+}
+
+/* ================= 启动：默认示例图 ================= */
+syncWidthPresets();
+setSource(makeExample("frog"),"示例图 · 青蛙",640,640,true);
+</script>
+</body>
+</html>
